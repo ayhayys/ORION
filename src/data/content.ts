@@ -17,6 +17,8 @@ const siteSchema = z.object({
   distanceFromCampus: z.string(),
   dpl: z.object({ name: z.string(), nip: z.string(), institution: z.string(), photo: z.string() }),
   teamGhost: z.string(),
+  // usernames without "@"; links are built from them (no tracking parameters)
+  social: z.object({ instagram: z.string(), tiktok: z.string(), email: z.string().email() }),
 });
 export const site = siteSchema.parse(siteJson);
 

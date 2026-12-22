@@ -41,6 +41,15 @@ const photoHeight = (img: ImageMetadata) => {
   const r = img.height / 1200;
   return r > 0.9 && r < 1.15 ? `${(r * 100).toFixed(2)}%` : "100%";
 };
+// footer contacts; handles come from src/content/site.json (admin: Info Situs)
+const SOCIAL = [
+  { name: "Instagram", handle: `@${site.social.instagram}`, href: `https://www.instagram.com/${site.social.instagram}/`, external: true, fill: false,
+    icon: "M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3Zm4.5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.2-1.7h.01" },
+  { name: "TikTok", handle: `@${site.social.tiktok}`, href: `https://www.tiktok.com/@${site.social.tiktok}`, external: true, fill: true,
+    icon: "M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" },
+  { name: "Email", handle: site.social.email, href: `mailto:${site.social.email}`, external: false, fill: false,
+    icon: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm-.5 1.5L12 13l8.5-6.5" },
+];
 const anatomySteps = 8;
 const ICON = {
   nib: "M12 2 6 10l2 9h8l2-9-6-8Zm0 0v8m0 0a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 12 10Z",
@@ -674,7 +683,22 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
   <!-- ============ FOOTER ============ -->
   <!-- same surface as the Dokumentasi section above it, so the page ends in one colour -->
   <footer class="bg-surface px-6 py-8 text-xs text-ink/60 sm:px-10 lg:px-16">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-6">
+    <!-- social links (Info Situs in the admin panel) -->
+    <div class="mx-auto mb-8 flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-4">
+      <p class="label w-full text-ink/55 sm:w-auto">Ikuti perjalanan kami</p>
+      <ul class="flex flex-wrap gap-2.5">
+        {SOCIAL.map((s) => (
+          <li>
+            <a href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener" : undefined} aria-label={`${s.name}: ${s.handle}`}
+              class="group inline-flex items-center gap-2.5 rounded-full border border-ink/12 bg-panel px-4 py-2.5 text-[0.82rem] font-semibold text-ink transition hover:border-accent hover:text-accent">
+              <svg viewBox="0 0 24 24" class="size-[1.15rem] shrink-0" aria-hidden="true"><path d={s.icon} fill={s.fill ? "currentColor" : "none"} stroke={s.fill ? "none" : "currentColor"} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <span>{s.handle}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 border-t border-ink/10 pt-6">
       <p>© 2026 Kelompok KKM ORION · UIN Maulana Malik Ibrahim Malang</p>
       <p class="hidden shrink-0 font-medium text-ink/80 md:block">{site.village}, {site.city}</p>
     </div>

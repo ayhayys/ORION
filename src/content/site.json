@@ -16,5 +16,10 @@
     "institution": "UIN Maulana Malik Ibrahim Malang",
     "photo": "/src/assets/dpl.jpg"
   },
-  "teamGhost": "ORION — Desa Oro-Oro Ombo"
+  "teamGhost": "ORION — Desa Oro-Oro Ombo",
+  "social": {
+    "instagram": "orion_onaction",
+    "tiktok": "orion_onaction",
+    "email": "orionkkmbatu@gmail.com"
+  }
 }

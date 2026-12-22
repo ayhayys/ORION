@@ -276,3 +276,11 @@ collections:
               - { name: institution, label: Instansi, widget: string }
               - { name: photo, label: Foto, widget: image }
           - { name: teamGhost, label: Teks latar bagian Anggota, widget: string }
+          - name: social
+            label: Media sosial & kontak
+            widget: object
+            hint: Tampil di bagian paling bawah halaman, di bawah Dokumentasi.
+            fields:
+              - { name: instagram, label: Username Instagram (tanpa @), widget: string }
+              - { name: tiktok, label: Username TikTok (tanpa @), widget: string }
+              - { name: email, label: Email, widget: string }
