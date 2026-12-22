@@ -1,0 +1,13 @@
+// Cloudflare Workers: serves the static Astro build (dist/) as assets, no server code.
+// Cloudflare builds it from GitHub: build command `npm run build`, deploy command `npx wrangler deploy`.
+// "name" must equal the Worker's name in the Cloudflare dashboard.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "orion",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // /admin/ serves admin/index.html, /dokumentasi/x/ serves dokumentasi/x/index.html
+    "html_handling": "auto-trailing-slash"
+  }
+}

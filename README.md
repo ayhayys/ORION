@@ -77,8 +77,9 @@ Di `npm run dev`, buka `http://localhost:4321/admin/index.html` (bukan `/admin/`
    git push -u origin main
    ```
    `foto no bg/` dan `no bg.zip` sudah di `.gitignore`.
-2. **Hosting.** Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pilih repo.
-   Framework preset `Astro`, build command `npm run build`, output `dist`. Node diambil dari `.nvmrc`.
+2. **Hosting (Cloudflare Workers).** Dashboard → Compute → Workers & Pages → Create application → Import a repository → `ayhayys/ORION`.
+   Nama Worker: `orion` (harus sama dengan `name` di `wrangler.jsonc`). Build command `npm run build`, deploy command `npx wrangler deploy`.
+   `wrangler.jsonc` menyajikan `dist/` sebagai file statis. Node diambil dari `.nvmrc`.
    Setiap push ke `main` (termasuk dari admin panel) otomatis deploy.
 3. **Login admin (GitHub OAuth).**
    - Deploy worker [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) ke Cloudflare (tombol "Deploy to Cloudflare" di README-nya).
