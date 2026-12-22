@@ -6,6 +6,7 @@ import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, get
 import wordmarkNavy from "../assets/wordmark-navy.png";
 import wordmarkWhite from "../assets/wordmark-white.png";
 import emblemImg from "../assets/emblem.png";
+import logoUin from "../assets/logo-uin.png";
 
 // Orion figure for the hero line art (viewBox 0 0 600 800)
 const stars = [
@@ -682,12 +683,23 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
 
   <!-- ============ FOOTER ============ -->
   <!-- same surface as the Dokumentasi section above it, so the page ends in one colour -->
-  <!-- footer: a navy band, site links left, contacts right -->
+  <!-- footer: a navy band, site links left, ORION x UIN logos centre, contacts right -->
   <footer data-spy="dokumentasi" class="bg-surface pt-2 lg:pt-4">
     <div class="rounded-t-[1.75rem] bg-night text-ice lg:rounded-t-[2.5rem]">
-      <div class="mx-auto grid max-w-7xl gap-12 px-6 pb-12 pt-14 sm:px-10 lg:grid-cols-2 lg:gap-10 lg:px-16 lg:pt-16">
+      <div class="mx-auto grid max-w-7xl gap-10 px-6 pb-12 pt-12 sm:px-10 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-10 lg:px-16 lg:pt-16">
+        <!-- centre (first on phones): ORION x UIN collaboration lockup; light discs keep both logos' dark parts visible on navy -->
+        <div class="flex items-center justify-center gap-4 border-b border-ice/10 pb-10 sm:gap-5 lg:order-2 lg:border-0 lg:pb-0">
+          <span class="grid size-16 place-items-center rounded-full bg-ice p-3 ring-1 ring-ice/20 sm:size-20 lg:size-24 lg:p-4">
+            <Image src={emblemImg} alt="Logo KKM ORION" width={160} class="h-auto w-full" />
+          </span>
+          <span class="text-lg font-light text-mist/60 lg:text-xl" aria-hidden="true">&times;</span>
+          <span class="grid size-16 place-items-center rounded-full bg-ice p-3 ring-1 ring-ice/20 sm:size-20 lg:size-24 lg:p-4">
+            <Image src={logoUin} alt="Logo UIN Maulana Malik Ibrahim Malang" width={160} class="h-auto w-full" />
+          </span>
+        </div>
+
         <!-- left: site links -->
-        <nav aria-label="Navigasi footer" class="grid grid-cols-2 gap-8 lg:max-w-md">
+        <nav aria-label="Navigasi footer" class="grid grid-cols-2 gap-8 lg:order-1 lg:max-w-md">
           {[nav.slice(0, 4), nav.slice(4)].map((col, i) => (
             <div>
               <p class="text-sm font-semibold text-ice">{i === 0 ? "Jelajahi" : "Program"}</p>
@@ -699,7 +711,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
         </nav>
 
         <!-- right: follow us (logo + username) -->
-        <div class="lg:ml-auto lg:w-full lg:max-w-xs">
+        <div class="lg:order-3 lg:justify-self-end">
           <p class="text-sm font-semibold text-ice">Ikuti Kami</p>
           <ul class="mt-4 space-y-3">
             {SOCIAL.map((s) => (
