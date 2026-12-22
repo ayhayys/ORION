@@ -698,33 +698,22 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
           ))}
         </nav>
 
-        <!-- right: contacts -->
-        <div class="grid grid-cols-2 gap-8 lg:ml-auto lg:w-full lg:max-w-md">
-          <div>
-            <p class="text-sm font-semibold text-ice">Kontak</p>
-            <ul class="mt-4 space-y-2.5 text-[0.82rem] text-mist/75">
-              {SOCIAL.map((s) => (
-                <li><a href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener" : undefined} class="break-all transition hover:text-ice">{s.name}</a></li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p class="text-sm font-semibold text-ice">Ikuti Kami</p>
-            <ul class="mt-4 flex gap-2.5">
-              {SOCIAL.map((s) => (
-                <li>
-                  <a href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener" : undefined} aria-label={`${s.name}: ${s.handle}`} title={s.handle}
-                    class="grid size-10 place-items-center rounded-full bg-ice/10 text-ice transition hover:bg-sky hover:text-night">
-                    <svg viewBox="0 0 24 24" class="size-[1.1rem]" aria-hidden="true"><path d={s.icon} fill={s.fill ? "currentColor" : "none"} stroke={s.fill ? "none" : "currentColor"} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <div class="mt-6 flex items-center gap-3">
-              <Image src={emblemImg} alt="" width={96} class="size-11 opacity-90" />
-              <p class="text-[0.7rem] leading-snug text-mist/70">@{site.social.instagram}<br />{site.city}</p>
-            </div>
-          </div>
+        <!-- right: follow us (logo + username) -->
+        <div class="lg:ml-auto lg:w-full lg:max-w-xs">
+          <p class="text-sm font-semibold text-ice">Ikuti Kami</p>
+          <ul class="mt-4 space-y-3">
+            {SOCIAL.map((s) => (
+              <li>
+                <a href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener" : undefined} aria-label={`${s.name}: ${s.handle}`}
+                  class="group flex items-center gap-3 text-[0.85rem] text-mist/80 transition hover:text-ice">
+                  <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ice/10 text-ice transition group-hover:bg-sky group-hover:text-night">
+                    <svg viewBox="0 0 24 24" class="size-[1.05rem]" aria-hidden="true"><path d={s.icon} fill={s.fill ? "currentColor" : "none"} stroke={s.fill ? "none" : "currentColor"} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </span>
+                  <span class="min-w-0 break-all">{s.handle}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 

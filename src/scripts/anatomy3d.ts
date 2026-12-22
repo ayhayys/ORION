@@ -48,7 +48,9 @@ export function mountAnatomy(section: HTMLElement) {
   const scrollToStage = (stage: number) => {
     const top = section.getBoundingClientRect().top + scrollY;
     const run = section.offsetHeight - innerHeight;
-    scrollTo({ top: top + ((stage + 0.5) / STAGES) * run, behavior: reduced ? "auto" : "smooth" });
+    // jump straight there (no smooth scroll through the stages in between: lighter on phones);
+    // "instant" also overrides the page's scroll-behavior: smooth
+    scrollTo({ top: top + ((stage + 0.5) / STAGES) * run, behavior: "instant" as ScrollBehavior });
   };
   labels.forEach((el) => el.addEventListener("click", () => {
     const k = FOCUS_ORDER.indexOf(el.dataset.label as PieceName);
