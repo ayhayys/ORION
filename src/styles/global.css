@@ -695,11 +695,3 @@
 @media (max-width: 767px) {
   .gallery-dialog-btn[data-dialog-step] { top: auto; bottom: 1rem; translate: 0; }
 }
-
-/* footer ORION x UIN logos: a soft light halo plus a faint rim, no solid disc */
-.logo-glow { position: relative; isolation: isolate; }
-.logo-glow::before {
-  content: ""; position: absolute; inset: -30%; z-index: -1; border-radius: 9999px;
-  background: radial-gradient(closest-side, rgb(91 162 227 / 0.38), rgb(91 162 227 / 0.12) 55%, transparent);
-}
-.logo-glow img { filter: drop-shadow(0 0 1px rgb(242 246 251 / 0.55)) drop-shadow(0 0 6px rgb(91 162 227 / 0.45)); }
