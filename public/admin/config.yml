@@ -4,8 +4,7 @@
 
 backend:
   name: github
-  # GANTI: akun-atau-organisasi/nama-repo di GitHub
-  repo: GANTI-USERNAME/orion-web
+  repo: ayhayys/ORION
   branch: main
   # GANTI: URL Cloudflare Worker sveltia-cms-auth (lihat README, bagian "Admin panel")
   base_url: https://sveltia-cms-auth.GANTI.workers.dev

@@ -84,7 +84,7 @@ Di `npm run dev`, buka `http://localhost:4321/admin/index.html` (bukan `/admin/`
    - Deploy worker [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) ke Cloudflare (tombol "Deploy to Cloudflare" di README-nya).
    - GitHub → Settings → Developer settings → OAuth Apps → New. Homepage = URL situs, callback = `https://<worker>.workers.dev/callback`.
    - Isi variabel worker: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (sebagai secret), dan `ALLOWED_DOMAINS` = domain situs.
-4. **Config.** Di `public/admin/config.yml`, ganti `repo` dan `base_url` (baris `GANTI`), commit, push.
+4. **Config.** Di `public/admin/config.yml`, ganti `base_url` (baris `GANTI`) dengan URL worker, commit, push. `repo` sudah diisi `ayhayys/ORION`.
 5. **Admin lain.** Undang akun GitHub anggota sebagai collaborator repo (Settings → Collaborators). Hanya collaborator yang bisa menyimpan.
 
 Tanpa langkah 3, admin tetap bisa masuk lewat "Sign In Using Access Token" (fine-grained token GitHub dengan izin Contents: Read and write untuk repo ini).
