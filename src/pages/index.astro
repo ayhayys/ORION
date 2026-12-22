@@ -682,25 +682,37 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
 
   <!-- ============ FOOTER ============ -->
   <!-- same surface as the Dokumentasi section above it, so the page ends in one colour -->
-  <footer class="bg-surface px-6 py-8 text-xs text-ink/60 sm:px-10 lg:px-16">
-    <!-- social links (Info Situs in the admin panel) -->
-    <div class="mx-auto mb-8 flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-4">
-      <p class="label w-full text-ink/55 sm:w-auto">Ikuti perjalanan kami</p>
-      <ul class="flex flex-wrap gap-2.5">
+  <footer data-spy="dokumentasi" class="bg-surface px-6 pb-8 pt-20 text-ink sm:px-10 lg:px-16 lg:pt-28">
+    <!-- contact: Instagram, TikTok, email (Info Situs in the admin panel) -->
+    <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.15fr] lg:items-end lg:gap-20">
+      <div>
+        <p class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Kontak</p>
+        <h2 class="display mt-5 text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.98]">Ikuti langkah<br /><span class="italic text-accent">ORION.</span></h2>
+        <p class="mt-6 max-w-sm text-sm leading-relaxed text-ink/65">
+          Kabar kegiatan harian ada di Instagram dan TikTok. Untuk kerja sama atau pertanyaan, kirim email ke kami.
+        </p>
+      </div>
+      <ul class="border-t border-ink/12">
         {SOCIAL.map((s) => (
-          <li>
+          <li class="border-b border-ink/12">
             <a href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener" : undefined} aria-label={`${s.name}: ${s.handle}`}
-              class="group inline-flex items-center gap-2.5 rounded-full border border-ink/12 bg-panel px-4 py-2.5 text-[0.82rem] font-semibold text-ink transition hover:border-accent hover:text-accent">
-              <svg viewBox="0 0 24 24" class="size-[1.15rem] shrink-0" aria-hidden="true"><path d={s.icon} fill={s.fill ? "currentColor" : "none"} stroke={s.fill ? "none" : "currentColor"} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              <span>{s.handle}</span>
+              class="group flex items-center gap-5 py-5 transition-colors hover:text-accent">
+              <span class="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-surface transition-colors group-hover:bg-accent">
+                <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true"><path d={s.icon} fill={s.fill ? "currentColor" : "none"} stroke={s.fill ? "none" : "currentColor"} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="label block text-[0.62rem] text-ink/50">{s.name}</span>
+                <span class="mt-1 block truncate text-[clamp(1.05rem,1.8vw,1.35rem)] font-semibold">{s.handle}</span>
+              </span>
+              <span class="text-xl text-ink/35 transition duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1 group-hover:text-accent" aria-hidden="true">↗</span>
             </a>
           </li>
         ))}
       </ul>
     </div>
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 border-t border-ink/10 pt-6">
+    <div class="mx-auto mt-20 flex max-w-6xl items-center justify-between gap-6 text-xs text-ink/55">
       <p>© 2026 Kelompok KKM ORION · UIN Maulana Malik Ibrahim Malang</p>
-      <p class="hidden shrink-0 font-medium text-ink/80 md:block">{site.village}, {site.city}</p>
+      <p class="hidden shrink-0 font-medium text-ink/75 md:block">{site.village}, {site.city}</p>
     </div>
   </footer>
 </Layout>
@@ -748,11 +760,12 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
   const spy = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
-      const id = e.target.id;
+      const id = (e.target as HTMLElement).dataset.spy ?? e.target.id;
       links.forEach((a) => a.setAttribute("aria-current", String(a.hash === `#${id}`)));
     });
   }, { rootMargin: "-45% 0px -50% 0px" });
   links.forEach((a) => { const t = document.querySelector(a.hash); if (t) spy.observe(t); });
+  spy.observe(document.querySelector("footer")!); // the contact block closes Dokumentasi
   document.querySelectorAll("header details a").forEach((a) =>
     a.addEventListener("click", () => a.closest("details")?.removeAttribute("open")));
 
