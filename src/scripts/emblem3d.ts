@@ -1,10 +1,9 @@
 // 3D ORION emblem: each logo piece (traced by scripts/trace-logo.py) is extruded
 // on its own depth layer and textured with its original gradient. Around it:
-// a twinkling starfield, the Orion constellation and a beam of light falling
-// to the ground ("sayap yang turun menyentuh desa").
+// a twinkling starfield and the Orion constellation.
 import * as THREE from "three";
 import gsap from "gsap";
-import { buildEmblem, createRenderer, createStage, glowTexture, MIST, SKY } from "./emblem-parts";
+import { buildEmblem, createRenderer, createStage, glowTexture, SKY } from "./emblem-parts";
 
 export function mountEmblem(host: HTMLElement) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -78,60 +77,9 @@ export function mountEmblem(host: HTMLElement) {
   });
   scene.add(cGroup);
 
-  // ---------- beam of light down to the ground ----------
-  const beamMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uColor: { value: MIST }, uIntensity: { value: 0 } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: /* glsl */ `
-      varying vec2 vUv; uniform float uTime; uniform vec3 uColor; uniform float uIntensity;
-      void main(){
-        float edge = smoothstep(0.0, 0.5, vUv.x) * smoothstep(1.0, 0.5, vUv.x);
-        float core = pow(edge, 3.0);
-        float fall = smoothstep(0.0, 0.25, vUv.y) * (0.55 + 0.45 * vUv.y);
-        float shimmer = 0.85 + 0.15 * sin(vUv.y * 24.0 + uTime * 3.0);
-        float a = core * fall * shimmer * uIntensity;
-        gl_FragColor = vec4(uColor * 1.4, a * 0.55);
-      }`,
-  });
-  const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.25), beamMat);
-  beam.position.set(0, -1.32, -0.05);
-  scene.add(beam);
-
-  const floorMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uColor: { value: SKY }, uIntensity: { value: 0 } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uIntensity;
-      void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.2);
-      gl_FragColor = vec4(uColor, a * 0.45 * uIntensity); }`,
-  });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.6), floorMat);
-  floor.rotation.x = -Math.PI / 2.15;
-  floor.position.set(0, -1.95, 0);
-  scene.add(floor);
-
-  // dust falling through the beam
-  const D = 140;
-  const dPos = new Float32Array(D * 3), dSpeed = new Float32Array(D);
-  for (let i = 0; i < D; i++) {
-    dPos[i * 3] = (Math.random() - 0.5) * 0.5 * Math.random();
-    dPos[i * 3 + 1] = -0.7 - Math.random() * 1.25;
-    dPos[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
-    dSpeed[i] = 0.08 + Math.random() * 0.22;
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute("position", new THREE.BufferAttribute(dPos, 3));
-  const dustMat = new THREE.PointsMaterial({
-    map: starTex, color: 0xcfe4f7, size: 0.035, transparent: true, opacity: 0,
-    depthWrite: false, blending: THREE.AdditiveBlending,
-  });
-  const dust = new THREE.Points(dustGeo, dustMat);
-  scene.add(dust);
-
-  // night-sky effects (stars, constellation, beam, glow, dust) belong to the dark desktop panel;
+  // night-sky effects (stars, constellation) belong to the dark desktop panel;
   // on phones the panel matches the text panel above, so the emblem stands alone
-  const nightFx = [stars, cGroup, beam, floor, dust];
+  const nightFx = [stars, cGroup];
   const wide = matchMedia("(min-width: 1024px)");
   const syncPanel = () => nightFx.forEach((o) => { o.visible = wide.matches; });
   syncPanel();
@@ -143,7 +91,7 @@ export function mountEmblem(host: HTMLElement) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // keep emblem + beam (≈4.3 units tall, ≈2.6 wide) in view on any panel shape
+    // keep the emblem (≈2.6 wide) in view on any panel shape
     const viewH = Math.max(4.6, 2.9 / camera.aspect);
     camera.position.set(0, 0, viewH / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     camera.lookAt(0, 0, 0);
@@ -190,7 +138,7 @@ export function mountEmblem(host: HTMLElement) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(host);
 
   function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05);
+    clock.getDelta();
     const t = clock.elapsedTime;
     pointer.x += (pointer.tx - pointer.x) * 0.06;
     pointer.y += (pointer.ty - pointer.y) * 0.06;
@@ -207,21 +155,10 @@ export function mountEmblem(host: HTMLElement) {
     });
 
     starMat.uniforms.uTime.value = t;
-    beamMat.uniforms.uTime.value = t;
-    beamMat.uniforms.uIntensity.value = light.v;
-    floorMat.uniforms.uIntensity.value = light.v;
-    dustMat.opacity = 0.85 * light.v;
     lineMat.opacity = 0.14 * light.v;
     cGroup.rotation.z = reduced ? 0 : Math.sin(t * 0.05) * 0.03;
     under.intensity = 6 * light.v;
 
-    if (!reduced) {
-      for (let i = 0; i < D; i++) {
-        dPos[i * 3 + 1] -= dSpeed[i] * dt;
-        if (dPos[i * 3 + 1] < -1.95) dPos[i * 3 + 1] = -0.7;
-      }
-      dustGeo.attributes.position.needsUpdate = true;
-    }
     renderer.render(scene, camera);
   }
 
