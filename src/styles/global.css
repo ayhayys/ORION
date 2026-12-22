@@ -533,8 +533,8 @@
 /* the whole stage dissolves into the page at the bottom edge (a mask, so it composites as one
    surface: no seams), and the line flows on into the contact footer below */
 .gallery[data-3d] .gallery-stage {
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 90%);
-  mask-image: linear-gradient(to bottom, #000 62%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
 }
 /* a print brought to the front reaches into that fade: lift the mask while one is out */
 .gallery[data-3d][data-focus] .gallery-stage { -webkit-mask-image: none; mask-image: none; }
@@ -543,8 +543,8 @@
   position: absolute; z-index: 6; right: 1.5rem; top: 6rem; display: block;
   border-radius: 999px; background: var(--color-panel); padding: 0.45rem 0.85rem; font-size: 0.62rem; color: var(--color-ink);
 }
-.gallery[data-3d] .gallery-hint { position: absolute; z-index: 6; left: 1.5rem; bottom: 36%; display: block; font-size: 0.6rem; color: rgb(from var(--color-ink) r g b / 0.5); }
-.gallery[data-3d][data-focus] .gallery-hint { opacity: 0; }
+.gallery[data-3d] .gallery-hint { display: block; font-size: 0.6rem; color: rgb(from var(--color-ink) r g b / 0.5); transition: opacity 0.3s; }
+.gallery[data-3d][data-focus] .gallery-hint { display: none; }
 .gallery[data-3d] .gallery-wire { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .gallery-wire path { fill: none; stroke: var(--line); stroke-width: 1.2; }
 .gallery[data-3d] .gallery-world {
@@ -651,12 +651,10 @@
 @media (min-width: 640px) {
   .gallery[data-3d] .gallery-intro { left: 2.5rem; }
   .gallery[data-3d] .gallery-count { right: 2.5rem; }
-  .gallery[data-3d] .gallery-hint { left: 2.5rem; }
 }
 @media (min-width: 1024px) {
   .gallery[data-3d] .gallery-intro { left: 4rem; top: 7.5rem; }
   .gallery[data-3d] .gallery-count { right: 4rem; top: 7.5rem; }
-  .gallery[data-3d] .gallery-hint { left: 4rem; }
 }
 @media (max-width: 767px) {
   .gallery[data-3d] .gallery-world { perspective-origin: 70% 42%; }
