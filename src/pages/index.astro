@@ -135,11 +135,6 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
           </div>
         </div>
 
-        <dl data-reveal class="relative z-10 mt-12 grid grid-cols-3 gap-4 border-t border-ink/10 pt-5 text-ink">
-          <div><dt class="label text-ink/55">Durasi</dt><dd class="mt-1 text-sm font-semibold">{site.days} hari</dd></div>
-          <div><dt class="label text-ink/55">Program</dt><dd class="mt-1 text-sm font-semibold">{programs.length} proker</dd></div>
-          <div><dt class="label text-ink/55">Lokasi</dt><dd class="mt-1 text-sm font-semibold">{site.city}</dd></div>
-        </dl>
       </div>
 
       <!-- right: immersive 3D panel (phone: same colour as the text panel above, one seamless card) -->
@@ -150,6 +145,13 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
           <Image id="emblem-fallback" src={emblemImg} alt="Emblem ORION: phoenix berpena dengan tiga lingkaran" width={520}
             class="absolute left-1/2 top-[44%] w-[min(58%,420px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" loading="eager" />
         </div>
+
+        <!-- key facts, centred under the emblem -->
+        <dl data-reveal class="pointer-events-none absolute inset-x-0 bottom-[5.5rem] z-10 mx-auto grid w-[min(86%,26rem)] grid-cols-3 gap-4 border-t border-ink/10 pt-4 text-center text-ink lg:bottom-[6.5rem] lg:border-mist/20 lg:text-ice">
+          <div><dt class="label text-ink/55 lg:text-mist/70">Durasi</dt><dd class="mt-1 text-sm font-semibold">{site.days} hari</dd></div>
+          <div><dt class="label text-ink/55 lg:text-mist/70">Program</dt><dd class="mt-1 text-sm font-semibold">{programs.length} proker</dd></div>
+          <div><dt class="label text-ink/55 lg:text-mist/70">Lokasi</dt><dd class="mt-1 text-sm font-semibold">Oro Oro Ombo</dd></div>
+        </dl>
 
         <div class="absolute inset-x-0 bottom-0 flex items-end justify-end p-6 sm:p-8">
           <a href="#filosofi" class="group shrink-0 rounded-md border border-ink/15 bg-panel px-4 py-3 text-[0.78rem] font-semibold text-ink backdrop-blur transition hover:border-ink/40 lg:border-mist/35 lg:bg-night/40 lg:text-ice lg:hover:border-sky lg:hover:bg-flame/40">
