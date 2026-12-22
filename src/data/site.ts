@@ -18,6 +18,7 @@ export const nav = [
   { label: "Pemaparan Proker", href: "#pemaparan" },
   { label: "Proker", href: "#proker" },
   { label: "Dokumentasi", href: "#dokumentasi" },
+  { label: "Komentar", href: "#komentar" },
 ];
 
 // Logo anatomy (Brand Guidelines, "Anatomi Logo"), in the order the 3D section focuses them.

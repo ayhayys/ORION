@@ -90,6 +90,15 @@ Di `npm run dev`, buka `http://localhost:4321/admin/index.html` (bukan `/admin/`
 
 Tanpa langkah 3, admin tetap bisa masuk lewat "Sign In Using Access Token" (fine-grained token GitHub dengan izin Contents: Read and write untuk repo ini).
 
+## Komentar pengunjung
+
+- Section "Kesan & Pesan" (`#komentar`) mengirim ke `worker/index.ts` (`/api/komentar`). Data dan foto disimpan di database D1 `orion-komentar` (binding `DB`).
+- Database dibuat otomatis oleh `wrangler deploy` pertama. Tabelnya dibuat otomatis oleh worker. Tidak perlu migrasi.
+- Komentar langsung tampil. Moderasi di `/moderasi/`: sembunyikan, tampilkan lagi, atau hapus.
+- Kata sandi moderasi = secret `ADMIN_KEY`: Dashboard → Workers & Pages → `www` → Settings → Variables and Secrets → Add → tipe **Secret**. Tanpa secret ini halaman moderasi menolak semua login.
+- Batas: nama 2–60 karakter, komentar 2–1000 karakter, foto profil ≤ 300 KB, foto ≤ 1 MB (browser mengecilkan foto sebelum dikirim), 6 komentar per alamat IP per 10 menit.
+- Uji lokal: `npm run build`, buat `.dev.vars` berisi `ADMIN_KEY=...` (sudah di `.gitignore`), lalu `npx wrangler dev --local`.
+
 ## Catatan
 
 - Font judul memakai Fraunces sebagai pengganti Kinder (font display brand). Ganti `--font-display` di `global.css` kalau webfont Kinder berlisensi sudah ada.

@@ -1,0 +1,127 @@
+---
+// Moderation of visitor comments: hide, show again, or delete. Talks to /api/admin/komentar (worker/index.ts)
+// with the ADMIN_KEY secret set in Cloudflare; the key stays in this tab's sessionStorage only.
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Moderasi Komentar · ORION" description="Halaman admin untuk mengelola komentar pengunjung.">
+  <meta name="robots" content="noindex, nofollow" slot="head" />
+  <main class="mx-auto min-h-svh max-w-4xl px-6 py-16 sm:px-10">
+    <a href="/#komentar" class="label text-ink/55 transition hover:text-accent">← Kembali ke website</a>
+    <h1 class="display mt-6 text-[clamp(2.2rem,5vw,3.4rem)] text-ink">Moderasi <span class="italic text-accent">komentar.</span></h1>
+    <p class="mt-4 max-w-xl text-sm leading-relaxed text-ink/65">
+      Komentar baru langsung tampil di website. Di sini kamu bisa menyembunyikan, menampilkan lagi, atau menghapusnya.
+    </p>
+
+    <form data-login class="mt-10 flex max-w-md flex-wrap gap-3">
+      <label for="admin-key" class="sr-only">Kata sandi admin</label>
+      <input id="admin-key" type="password" autocomplete="current-password" required placeholder="Kata sandi admin (ADMIN_KEY)" class="comment-input min-w-0 flex-1" />
+      <button class="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-surface transition hover:opacity-90">Masuk</button>
+    </form>
+    <p data-msg class="mt-4 min-h-[1.25rem] text-sm text-ink/60" role="status" aria-live="polite"></p>
+
+    <div data-panel hidden class="mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
+        <p data-count class="label text-ink/55"></p>
+        <div class="flex gap-2">
+          <button type="button" data-refresh class="rounded-full border border-ink/15 px-4 py-2 text-sm font-medium text-ink transition hover:bg-ink/5">Muat ulang</button>
+          <button type="button" data-logout class="rounded-full border border-ink/15 px-4 py-2 text-sm font-medium text-ink transition hover:bg-ink/5">Keluar</button>
+        </div>
+      </div>
+      <ul data-list class="mt-6 space-y-4"></ul>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  type Item = { id: number; name: string; body: string; createdAt: number; hidden: boolean; avatar: string | null; photo: string | null };
+  const KEY = "orion-admin-key";
+  const login = document.querySelector<HTMLFormElement>("[data-login]")!;
+  const keyInput = document.querySelector<HTMLInputElement>("#admin-key")!;
+  const msg = document.querySelector<HTMLElement>("[data-msg]")!;
+  const panel = document.querySelector<HTMLElement>("[data-panel]")!;
+  const list = document.querySelector<HTMLUListElement>("[data-list]")!;
+  const count = document.querySelector<HTMLElement>("[data-count]")!;
+
+  let key = sessionStorage.getItem(KEY) ?? "";
+  const call = async (path: string, init: RequestInit = {}) => {
+    const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${key}` } });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(out.error || `Gagal (${res.status})`), { status: res.status });
+    return out;
+  };
+  // images of hidden comments are only served to the admin, so they are fetched with the key
+  const adminImage = async (src: string) => {
+    const res = await fetch(`${src}?admin=1`, { headers: { authorization: `Bearer ${key}` } });
+    return res.ok ? URL.createObjectURL(await res.blob()) : "";
+  };
+
+  const button = (text: string, cls: string, onClick: () => void) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text;
+    b.className = `rounded-full px-4 py-2 text-xs font-semibold transition ${cls}`;
+    b.addEventListener("click", onClick);
+    return b;
+  };
+
+  function row(c: Item) {
+    const li = document.createElement("li");
+    li.className = `rounded-3xl bg-panel p-5 ring-1 ring-ink/[0.06] ${c.hidden ? "opacity-60" : ""}`;
+    const head = document.createElement("div");
+    head.className = "flex flex-wrap items-center gap-3";
+    const av = document.createElement("span");
+    av.className = "grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-mist/40 text-sm font-semibold text-deep";
+    if (c.avatar) adminImage(c.avatar).then((u) => { if (u) { const i = new Image(); i.src = u; i.alt = ""; i.className = "size-full object-cover"; av.append(i); } });
+    else av.textContent = [...c.name][0]?.toUpperCase() ?? "?";
+    const who = document.createElement("div");
+    who.className = "min-w-0 flex-1";
+    const n = document.createElement("p"); n.className = "text-sm font-semibold text-ink"; n.textContent = c.name;
+    const d = document.createElement("p"); d.className = "text-xs text-ink/50";
+    d.textContent = `#${c.id} · ${new Date(c.createdAt * 1000).toLocaleString("id-ID")}${c.hidden ? " · DISEMBUNYIKAN" : ""}`;
+    who.append(n, d);
+    const actions = document.createElement("div");
+    actions.className = "flex gap-2";
+    actions.append(
+      button(c.hidden ? "Tampilkan" : "Sembunyikan", "border border-ink/15 text-ink hover:bg-ink/5", async () => {
+        try { await call(`/api/admin/komentar/${c.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ hidden: !c.hidden }) }); refresh(); }
+        catch (e) { msg.textContent = (e as Error).message; }
+      }),
+      button("Hapus", "bg-[#d14b4b] text-white hover:opacity-90", async () => {
+        if (!confirm(`Hapus komentar dari "${c.name}" untuk selamanya? Tindakan ini tidak bisa dibatalkan.`)) return;
+        try { await call(`/api/admin/komentar/${c.id}`, { method: "DELETE" }); refresh(); }
+        catch (e) { msg.textContent = (e as Error).message; }
+      }),
+    );
+    head.append(av, who, actions);
+    const body = document.createElement("p");
+    body.className = "mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-ink/80";
+    body.textContent = c.body;
+    li.append(head, body);
+    if (c.photo) adminImage(c.photo).then((u) => { if (u) { const i = new Image(); i.src = u; i.alt = `Foto dari ${c.name}`; i.className = "mt-4 max-h-72 rounded-2xl object-cover"; li.append(i); } });
+    return li;
+  }
+
+  async function refresh() {
+    try {
+      const { comments } = (await call("/api/admin/komentar")) as { comments: Item[] };
+      sessionStorage.setItem(KEY, key);
+      login.hidden = true;
+      panel.hidden = false;
+      msg.textContent = "";
+      const hidden = comments.filter((c) => c.hidden).length;
+      count.textContent = `${comments.length} komentar · ${hidden} disembunyikan`;
+      list.replaceChildren(...comments.map(row));
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      if (err.status === 401) { sessionStorage.removeItem(KEY); key = ""; login.hidden = false; panel.hidden = true; }
+      msg.textContent = err.status ? err.message : "Tidak bisa terhubung ke server.";
+    }
+  }
+
+  login.addEventListener("submit", (e) => { e.preventDefault(); key = keyInput.value; keyInput.value = ""; refresh(); });
+  document.querySelector("[data-refresh]")!.addEventListener("click", refresh);
+  document.querySelector("[data-logout]")!.addEventListener("click", () => {
+    sessionStorage.removeItem(KEY); key = ""; login.hidden = false; panel.hidden = true; list.replaceChildren(); msg.textContent = "";
+  });
+  if (key) refresh();
+</script>

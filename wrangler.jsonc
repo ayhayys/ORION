@@ -1,13 +1,22 @@
-// Cloudflare Workers: serves the static Astro build (dist/) as assets, no server code.
+// Cloudflare Workers: serves the static Astro build (dist/) as assets; worker/index.ts answers /api/* (visitor comments).
 // Cloudflare builds it from GitHub: build command `npm run build`, deploy command `npx wrangler deploy`.
 // "name" must equal the Worker's name in the Cloudflare dashboard.
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "www",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // /admin/ serves admin/index.html, /dokumentasi/x/ serves dokumentasi/x/index.html
-    "html_handling": "auto-trailing-slash"
-  }
+    "html_handling": "auto-trailing-slash",
+    // only the comment API runs code; every other request is served straight from dist/
+    "run_worker_first": ["/api/*"]
+  },
+  // comments database. No database_id: the first `wrangler deploy` creates it and the worker creates its table.
+  // Secret ADMIN_KEY (dashboard > Worker > Settings > Variables and Secrets) is the /moderasi/ password.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "orion-komentar" }
+  ]
 }

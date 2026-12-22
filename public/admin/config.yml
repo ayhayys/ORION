@@ -174,6 +174,16 @@ collections:
           - { name: emptyTitle, label: Judul saat belum ada dokumentasi, widget: string }
           - { name: emptyAccent, label: Judul miring saat belum ada dokumentasi, widget: string }
           - { name: emptyCard, label: Teks kartu kosong, widget: string }
+      - name: komentar
+        label: Komentar Pengunjung
+        file: src/content/halaman/komentar.json
+        fields:
+          - { name: label, label: Label kecil, widget: string }
+          - { name: title, label: Judul (tegak), widget: string }
+          - { name: titleAccent, label: "Lanjutan judul (miring, berwarna)", widget: string }
+          - { name: desc, label: Deskripsi di atas formulir, widget: text }
+          - { name: listTitle, label: Judul daftar komentar, widget: string }
+          - { name: empty, label: Teks saat belum ada komentar, widget: string }
 
   # ---------- ANGGOTA ----------
   - name: anggota

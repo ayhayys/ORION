@@ -5,6 +5,7 @@ import siteJson from "../content/site.json";
 import pemaparanJson from "../content/halaman/pemaparan.json";
 import prokerJson from "../content/halaman/proker.json";
 import dokumentasiJson from "../content/halaman/dokumentasi.json";
+import komentarJson from "../content/halaman/komentar.json";
 
 // src/content/site.json is one record, edited as a single file in the CMS
 const siteSchema = z.object({
@@ -29,6 +30,7 @@ export const pageText = {
   proker: z.object({ ...heading, ctaText: z.string(), ctaButton: z.string() }).parse(prokerJson),
   dokumentasi: z.object({ ...heading, hint: z.string(), emptyTitle: z.string(), emptyAccent: z.string(), emptyCard: z.string() })
     .parse(dokumentasiJson),
+  komentar: z.object({ ...heading, listTitle: z.string(), empty: z.string() }).parse(komentarJson),
 };
 
 // images referenced from site.json by their path from the project root ("/src/assets/...")

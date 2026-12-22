@@ -20,6 +20,7 @@ const { title, description } = Astro.props;
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>{title}</title>
+    <slot name="head" />
     <script is:inline>
       // hide reveal targets before first paint, only when animation will run
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
