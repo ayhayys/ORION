@@ -81,11 +81,11 @@ Di `npm run dev`, buka `http://localhost:4321/admin/index.html` (bukan `/admin/`
    Nama Worker: `kkm-orion` (harus sama dengan `name` di `wrangler.jsonc`). Build command `npm run build`, deploy command `npx wrangler deploy`.
    `wrangler.jsonc` menyajikan `dist/` sebagai file statis. Node diambil dari `.nvmrc`.
    Setiap push ke `main` (termasuk dari admin panel) otomatis deploy.
-3. **Login admin (GitHub OAuth).**
-   - Deploy worker [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) ke Cloudflare (tombol "Deploy to Cloudflare" di README-nya).
-   - GitHub → Settings → Developer settings → OAuth Apps → New. Homepage = URL situs, callback = `https://<worker>.workers.dev/callback`.
-   - Isi variabel worker: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (sebagai secret), dan `ALLOWED_DOMAINS` = domain situs.
-4. **Config.** Di `public/admin/config.yml`, ganti `base_url` (baris `GANTI`) dengan URL worker, commit, push. `repo` sudah diisi `ayhayys/ORION`.
+3. **Login admin (GitHub App).** Panduan lengkap: https://github.com/sveltia/sveltia-cms-auth
+   - Worker `sveltia-cms-auth` sudah di-deploy: `https://sveltia-cms-auth.elmuhaa03.workers.dev` (Domains → workers.dev harus menyala).
+   - GitHub App dengan Callback URL `https://sveltia-cms-auth.elmuhaa03.workers.dev/callback`, izin Contents & Pull requests: Read and write, di-install hanya ke `ayhayys/ORION`.
+   - Variabel worker: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (tipe Secret), `ALLOWED_DOMAINS` = `kkm-orion.elmuhaa03.workers.dev`.
+4. **Config.** `repo` dan `base_url` di `public/admin/config.yml` sudah terisi.
 5. **Admin lain.** Undang akun GitHub anggota sebagai collaborator repo (Settings → Collaborators). Hanya collaborator yang bisa menyimpan.
 
 Tanpa langkah 3, admin tetap bisa masuk lewat "Sign In Using Access Token" (fine-grained token GitHub dengan izin Contents: Read and write untuk repo ini).

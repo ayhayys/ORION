@@ -6,8 +6,8 @@ backend:
   name: github
   repo: ayhayys/ORION
   branch: main
-  # GANTI: URL Cloudflare Worker sveltia-cms-auth (lihat README, bagian "Admin panel")
-  base_url: https://sveltia-cms-auth.GANTI.workers.dev
+  # Cloudflare Worker sveltia-cms-auth (login "Sign in with GitHub" lewat GitHub App, lihat README)
+  base_url: https://sveltia-cms-auth.elmuhaa03.workers.dev
   commit_messages:
     create: "konten: tambah {{collection}} “{{slug}}”"
     update: "konten: ubah {{collection}} “{{slug}}”"
