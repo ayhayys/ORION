@@ -530,6 +530,12 @@
 /* 3D: the stage holds the screen while the section scrolls by */
 .gallery[data-3d] { height: calc(100svh + (var(--n) - 1) * 40svh); }
 .gallery[data-3d] .gallery-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 0; }
+/* the prints dissolve into the page at the bottom edge, so the line flows on into the contact block
+   below instead of being cut off by the edge of the stage */
+.gallery[data-3d] .gallery-stage::after {
+  content: ""; position: absolute; inset: auto 0 0; z-index: 5; height: 34%; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(from var(--color-surface) r g b / 0), rgb(from var(--color-surface) r g b / 0.85) 60%, var(--color-surface));
+}
 .gallery[data-3d] .gallery-intro { position: absolute; left: 1.5rem; top: 6rem; }
 .gallery[data-3d] .gallery-count {
   position: absolute; z-index: 6; right: 1.5rem; top: 6rem; display: block;
