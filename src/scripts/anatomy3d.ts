@@ -40,6 +40,7 @@ export function mountAnatomy(section: HTMLElement) {
 
   // ---------- scroll progress through the sticky section ----------
   let progress = 0;
+  let shown = 0; // eased progress, so ordinary scrolling animates smoothly (label clicks snap it)
   const readProgress = () => {
     const r = section.getBoundingClientRect();
     const run = r.height - innerHeight;
@@ -54,7 +55,12 @@ export function mountAnatomy(section: HTMLElement) {
   };
   labels.forEach((el) => el.addEventListener("click", () => {
     const k = FOCUS_ORDER.indexOf(el.dataset.label as PieceName);
-    if (!reduced) scrollToStage(2 + k);
+    if (!reduced) {
+      scrollToStage(2 + k);
+      // land on the piece at once: skip the eased catch-up that would animate through the pieces between
+      readProgress();
+      shown = progress;
+    }
     else section.scrollIntoView(); // reduced motion: everything is already laid out in place
   }));
 
@@ -113,7 +119,7 @@ export function mountAnatomy(section: HTMLElement) {
 
   const v = new THREE.Vector3();
   const clock = new THREE.Clock();
-  let shown = 0; // eased progress, so scroll jumps still animate
+
   let near = false;
   new IntersectionObserver(([e]) => { near = e.isIntersecting; }, { rootMargin: "200px" }).observe(section);
 
