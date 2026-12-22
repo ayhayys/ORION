@@ -3,7 +3,7 @@
 // "name" must equal the Worker's name in the Cloudflare dashboard.
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "orion",
+  "name": "kkm-orion",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",

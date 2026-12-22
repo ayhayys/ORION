@@ -78,7 +78,7 @@ Di `npm run dev`, buka `http://localhost:4321/admin/index.html` (bukan `/admin/`
    ```
    `foto no bg/` dan `no bg.zip` sudah di `.gitignore`.
 2. **Hosting (Cloudflare Workers).** Dashboard → Compute → Workers & Pages → Create application → Import a repository → `ayhayys/ORION`.
-   Nama Worker: `orion` (harus sama dengan `name` di `wrangler.jsonc`). Build command `npm run build`, deploy command `npx wrangler deploy`.
+   Nama Worker: `kkm-orion` (harus sama dengan `name` di `wrangler.jsonc`). Build command `npm run build`, deploy command `npx wrangler deploy`.
    `wrangler.jsonc` menyajikan `dist/` sebagai file statis. Node diambil dari `.nvmrc`.
    Setiap push ke `main` (termasuk dari admin panel) otomatis deploy.
 3. **Login admin (GitHub OAuth).**
