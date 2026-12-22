@@ -1,0 +1,12 @@
+{
+  "order": 4,
+  "short": "Acara",
+  "name": "Divisi Acara",
+  "titleTop": "Divisi",
+  "titleBottom": "Acara.",
+  "motto": "Merancang momen, menghidupkan makna.",
+  "desc": "Merancang dan menjalankan setiap kegiatan, dari persiapan hingga penutupan.",
+  "icon": "mic",
+  "bg": "#0a1f40",
+  "glow": "#75afe2"
+}

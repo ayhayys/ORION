@@ -1,0 +1,16 @@
+{
+  "order": 1,
+  "name": "Jelajah Bersih",
+  "tag": "Lingkungan",
+  "tagline": "Bersih lingkungannya, rapi pengelolaan sampahnya.",
+  "subtitle": "Aksi Hijau Bareng Karang Taruna",
+  "about": "Aksi bersih lingkungan bersama Karang Taruna di sekitar Jalibar. Setelah area dibersihkan, tim membantu petugas TPS memilah sampah supaya pengelolaannya lebih tertata.",
+  "partner": "Karang Taruna dan pihak TPS",
+  "place": "Area sekitar Jalibar dan TPS desa",
+  "activities": [
+    "Menyusuri dan membersihkan area sekitar Jalibar",
+    "Mengumpulkan sampah di titik-titik yang kotor",
+    "Membantu memilah sampah organik dan anorganik di TPS"
+  ],
+  "impact": "Lingkungan lebih bersih, kerja sama dengan pemuda desa makin erat, dan warga lebih sadar pentingnya memilah sampah."
+}

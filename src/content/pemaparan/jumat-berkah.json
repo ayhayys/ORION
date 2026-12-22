@@ -1,0 +1,15 @@
+{
+  "order": 7,
+  "name": "Jumat Berkah",
+  "tag": "Keagamaan",
+  "tagline": "Berbagi itu sederhana, berkahnya luar biasa.",
+  "subtitle": "Berbagi Bareng Takmir",
+  "about": "Kegiatan berbagi setiap Jumat bersama takmir masjid. Tim membantu menyiapkan dan membagikan paket Jumat Berkah kepada jamaah dan warga.",
+  "partner": "Takmir masjid",
+  "audience": "Jamaah dan warga sekitar masjid",
+  "activities": [
+    "Membantu menyiapkan paket Jumat Berkah",
+    "Membagikan paket setelah sholat Jumat"
+  ],
+  "impact": "Semangat berbagi makin tumbuh dan hubungan dengan takmir serta warga makin dekat."
+}

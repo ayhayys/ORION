@@ -1,0 +1,15 @@
+{
+  "order": 3,
+  "name": "Tikungan Aman",
+  "tag": "Keselamatan",
+  "tagline": "Satu cermin, seribu kewaspadaan.",
+  "subtitle": "Pemasangan Kaca Cembung",
+  "about": "Pemasangan kaca cembung di tikungan jalan desa yang rawan blind spot. Kaca ini membantu pengendara melihat kendaraan dari arah berlawanan.",
+  "place": "Titik blind spot di tikungan jalan desa",
+  "activities": [
+    "Survei untuk menentukan titik tikungan yang paling rawan",
+    "Memasang kaca cembung di titik tersebut",
+    "Mengecek posisi kaca supaya jangkauan pandangnya pas"
+  ],
+  "impact": "Pengendara lebih waspada dan risiko tabrakan di tikungan berkurang."
+}

@@ -1,0 +1,20 @@
+{
+  "village": "Desa Oro-Oro Ombo",
+  "city": "Kota Batu",
+  "period": "28 Desember 2026 – 5 Februari 2027",
+  "days": 40,
+  "address": "Dusun Dresel, Desa Oro-Oro Ombo, Kec. Batu, Kota Batu, Jawa Timur",
+  "geo": {
+    "lat": -7.9071416,
+    "lng": 112.5246728,
+    "dms": "7°54'25.7\"S · 112°31'28.8\"E"
+  },
+  "distanceFromCampus": "± 10 km dari UIN Malang",
+  "dpl": {
+    "name": "Nurizal Dwi Priandani, M.Kom",
+    "nip": "199208302022031001",
+    "institution": "UIN Maulana Malik Ibrahim Malang",
+    "photo": "/src/assets/dpl.jpg"
+  },
+  "teamGhost": "ORION — Desa Oro-Oro Ombo"
+}

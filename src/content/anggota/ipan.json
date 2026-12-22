@@ -1,0 +1,10 @@
+{
+  "order": 4,
+  "name": "Ivan",
+  "division": "pdd",
+  "role": "Divisi PDD",
+  "prodi": "Teknik Informatika",
+  "motto": "Satu bingkai, seribu cerita yang layak diingat.",
+  "photo": "../../assets/members/ipan.png",
+  "face": "../../assets/members/ipan-face.png"
+}

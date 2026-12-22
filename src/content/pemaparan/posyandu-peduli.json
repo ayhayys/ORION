@@ -1,0 +1,15 @@
+{
+  "order": 5,
+  "name": "Posyandu Peduli",
+  "tag": "Kesehatan",
+  "tagline": "Dari balita sampai lansia, semua kebagian peduli.",
+  "subtitle": "Sehat dan Melek Digital",
+  "about": "Sosialisasi untuk lansia di posyandu tentang penggunaan JKN dan cara mengenali link tipuan, lewat brosur yang mudah dipahami. Tim juga ikut membantu agenda posyandu lansia dan balita.",
+  "partner": "Kader posyandu dan bidan desa",
+  "audience": "Lansia dan balita",
+  "activities": [
+    "Membagikan dan menjelaskan brosur JKN serta waspada link tipuan",
+    "Membantu agenda posyandu lansia dan balita"
+  ],
+  "impact": "Lansia lebih paham layanan JKN, lebih waspada terhadap penipuan online, dan kader posyandu terbantu."
+}

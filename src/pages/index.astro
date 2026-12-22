@@ -1,0 +1,783 @@
+---
+import { Image, getImage } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+import { acronym, nav, anatomy } from "../data/site";
+import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate } from "../data/content";
+import wordmarkNavy from "../assets/wordmark-navy.png";
+import wordmarkWhite from "../assets/wordmark-white.png";
+import emblemImg from "../assets/emblem.png";
+
+// Orion figure for the hero line art (viewBox 0 0 600 800)
+const stars = [
+  [150, 150], [470, 190], [255, 430], [305, 415], [355, 400], [180, 680], [480, 650],
+];
+const programs = await getPrograms();
+const pemaparan = await getPemaparan();
+const T = pageText;
+const divisions = await getDivisions();
+const docs = await getDocs();
+// clothesline gallery: every documentation photo (cover first), oldest entry nearest, like a journal
+const GALLERY_MAX = 24;
+const gallery = await Promise.all(
+  [...docs].reverse().flatMap((d) => [{ image: d.data.cover, caption: d.data.coverAlt }, ...d.data.photos].map((p) => ({ ...p, doc: d })))
+    .slice(0, GALLERY_MAX)
+    .map(async ({ image, caption, doc }) => ({
+      image,
+      caption,
+      title: doc.data.title,
+      summary: doc.data.summary ?? "",
+      meta: [formatDate(doc.data.date), doc.prokerName].filter(Boolean).join(" · "),
+      href: `/dokumentasi/${doc.id}/`,
+      full: (await getImage({ src: image, width: Math.min(1800, image.width), format: "webp" })).src,
+    })),
+);
+const dplImg = siteImage(site.dpl.photo);
+const teamGhost = site.teamGhost;
+const totalMembers = divisions.reduce((n, d) => n + d.members.length, 0);
+// photos share one scale (head to just below the knee = 1200px); a raised arm makes an image taller,
+// so each photo gets its own height to keep every head the same size.
+// A photo uploaded without scripts/prep-members.py has no such scale: it just fills the stage.
+const photoHeight = (img: ImageMetadata) => {
+  const r = img.height / 1200;
+  return r > 0.9 && r < 1.15 ? `${(r * 100).toFixed(2)}%` : "100%";
+};
+const anatomySteps = 8;
+const ICON = {
+  nib: "M12 2 6 10l2 9h8l2-9-6-8Zm0 0v8m0 0a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 12 10Z",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+  chat: "M4 5h16v10H9l-5 4V5Zm4 5h.01M12 10h.01M16 10h.01",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 9a6 6 0 0 0 12 0M12 18v3m-3 0h6",
+};
+// floating decor around the photo: [left %, top %, size px, depth, kind]
+const DECOR: [number, number, number, number, string][] = [
+  [8, 18, 44, 1.6, "icon"], [84, 26, 22, 1.1, "circle"], [76, 62, 54, 2.1, "icon"], [14, 70, 16, 0.8, "circle"],
+  [88, 10, 10, 0.6, "star"], [4, 44, 8, 0.5, "star"], [62, 8, 12, 0.9, "star"], [30, 88, 26, 1.3, "belt"],
+];
+ // intro, take apart, 5 pieces, together (keep in sync with anatomy3d.ts)
+
+const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [1, 3], [5, 6]];
+---
+
+<Layout
+  title="ORION · KKM UIN Malang · Desa Oro-Oro Ombo"
+  description={`Kelompok KKM ORION, UIN Maulana Malik Ibrahim Malang, mengabdi di ${site.village}, ${site.city}, ${site.period}.`}
+>
+  <!-- ============ NAVBAR ============
+       docked: sits on the Home hero, plain and transparent, scrolls away with it
+       floating: after Home, drops in as a fixed glass pill (styles in global.css) -->
+  <header class="site-header" data-state="docked">
+    <nav aria-label="Navigasi utama" class="site-nav">
+      <a href="#beranda" class="nav-brand block shrink-0" aria-label="ORION, ke beranda">
+        <Image src={wordmarkNavy} alt="ORION" width={180} class="h-auto w-[96px] sm:w-[104px] dark:hidden" loading="eager" />
+        <Image src={wordmarkWhite} alt="ORION" width={180} class="hidden h-auto w-[96px] sm:w-[104px] dark:block" loading="eager" />
+      </a>
+      <ul class="nav-links hidden items-center gap-1 text-[0.84rem] font-medium md:flex">
+        {nav.map((n) => <li><a data-nav href={n.href} class="nav-link">{n.label}</a></li>)}
+      </ul>
+      <div class="nav-actions flex items-center gap-1.5">
+        <button type="button" data-theme-toggle aria-pressed="false" aria-label="Ganti ke tema gelap" class="theme-btn">
+          <!-- moon (shown in light mode) -->
+          <svg class="size-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+          <!-- sun (shown in dark mode) -->
+          <svg class="hidden size-[18px] dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+        </button>
+        <details class="nav-menu md:hidden">
+          <summary class="label cursor-pointer list-none rounded-full bg-ink px-4 py-2.5 text-surface">Menu</summary>
+          <!-- inside the blurred pill a second backdrop-filter cannot blur the page, so the menu is solid -->
+          <ul class="absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-3xl border border-ink/10 bg-panel p-2 text-sm font-medium text-ink shadow-xl">
+            {nav.map((n) => <li><a class="block rounded-2xl px-4 py-3 hover:bg-surface" href={n.href}>{n.label}</a></li>)}
+          </ul>
+        </details>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section id="beranda" data-hero class="p-2.5 sm:p-4 lg:h-svh lg:min-h-[680px]">
+    <div class="grid h-full overflow-hidden rounded-[22px] bg-panel shadow-[0_1px_0_rgba(17,39,74,.06),0_30px_80px_-40px_rgba(8,24,54,.35)] ring-1 ring-ink/10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:rounded-[28px]">
+
+      <!-- left: editorial panel -->
+      <div class="relative flex min-h-[640px] flex-col overflow-hidden bg-surface px-6 pb-7 dark:bg-panel pt-24 sm:px-10 lg:min-h-0 lg:px-12 lg:pb-10">
+        <svg data-lineart class="pointer-events-none absolute -right-52 top-24 h-[105%] w-auto text-ink/[.07]" viewBox="0 0 600 800" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1">
+            {links.map(([a, b]) => <line x1={stars[a][0]} y1={stars[a][1]} x2={stars[b][0]} y2={stars[b][1]} />)}
+            <circle cx="305" cy="415" r="250" />
+            <circle cx="305" cy="415" r="170" stroke-dasharray="2 7" />
+          </g>
+          <g fill="currentColor" class="text-accent/20">
+            {stars.map(([x, y], i) => <circle cx={x} cy={y} r={i >= 2 && i <= 4 ? 4 : 5.5} />)}
+          </g>
+        </svg>
+
+
+        <div class="relative z-10 mt-auto max-w-[34rem] pt-16 lg:pt-24">
+          <p data-reveal class="label mb-6 flex items-center gap-3 text-accent">
+            <span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>
+            {site.program} · {site.village}
+          </p>
+          <h1 class="display text-[clamp(2.9rem,6.2vw,5.6rem)] text-ink">
+            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block">Rasi kecil,</span></span>
+            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block">arah yang</span></span>
+            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block italic text-accent">nyata.</span></span>
+          </h1>
+          <p data-reveal class="mt-7 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink/75">
+            ORION adalah kelompok KKM UIN Malang yang mengabdi di {site.village}, {site.city}.
+            Seperti rasi Orion yang menuntun arah, kami hadir membawa gagasan dan aksi kecil yang berdampak nyata.
+          </p>
+          <div data-reveal class="mt-9 flex flex-wrap items-center gap-3">
+            <a href="#proker" class="group inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-surface transition hover:bg-accent">
+              Lihat program kerja
+              <span class="transition group-hover:translate-x-1" aria-hidden="true">→</span>
+            </a>
+            <a href="#tentang" class="rounded-full px-5 py-3.5 text-sm font-semibold text-ink underline decoration-ink/25 underline-offset-[6px] transition hover:decoration-ink">
+              Kenali ORION
+            </a>
+          </div>
+        </div>
+
+        <dl data-reveal class="relative z-10 mt-12 grid grid-cols-3 gap-4 border-t border-ink/10 pt-5 text-ink">
+          <div><dt class="label text-ink/55">Durasi</dt><dd class="mt-1 text-sm font-semibold">{site.days} hari</dd></div>
+          <div><dt class="label text-ink/55">Program</dt><dd class="mt-1 text-sm font-semibold">{programs.length} proker</dd></div>
+          <div><dt class="label text-ink/55">Lokasi</dt><dd class="mt-1 text-sm font-semibold">{site.city}</dd></div>
+        </dl>
+      </div>
+
+      <!-- right: immersive 3D panel (phone: same colour as the text panel above, one seamless card) -->
+      <div class="relative min-h-[560px] overflow-hidden bg-surface text-ink dark:bg-panel lg:min-h-0 lg:bg-night lg:text-ice lg:dark:bg-night">
+        <div class="absolute inset-0 hidden lg:block bg-[radial-gradient(42%_40%_at_50%_40%,rgba(91,162,227,.42),transparent_72%),radial-gradient(70%_60%_at_50%_40%,rgba(164,200,224,.10),transparent_70%),radial-gradient(80%_50%_at_50%_100%,rgba(35,68,116,.55),transparent_70%)]"></div>
+        <div id="emblem-host" class="absolute inset-0 cursor-grab active:cursor-grabbing">
+          <!-- fallback when WebGL is unavailable; hidden once the 3D scene starts -->
+          <Image id="emblem-fallback" src={emblemImg} alt="Emblem ORION: phoenix berpena dengan tiga lingkaran" width={520}
+            class="absolute left-1/2 top-[44%] w-[min(58%,420px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" loading="eager" />
+        </div>
+
+        <div class="absolute inset-x-0 bottom-0 flex items-end justify-end p-6 sm:p-8">
+          <a href="#filosofi" class="group shrink-0 rounded-md border border-ink/15 bg-panel px-4 py-3 text-[0.78rem] font-semibold text-ink backdrop-blur transition hover:border-ink/40 lg:border-mist/35 lg:bg-night/40 lg:text-ice lg:hover:border-sky lg:hover:bg-flame/40">
+            Bedah filosofi <span class="inline-block transition group-hover:translate-x-1" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TENTANG ============ -->
+  <section id="tentang" class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
+    <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-24">
+      <div class="lg:sticky lg:top-24 lg:self-start">
+        <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Tentang ORION</p>
+        <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">
+          Dinamai dari rasi paling terang, <span class="italic text-accent">penunjuk arah.</span>
+        </h2>
+        <p data-reveal class="mt-7 max-w-md leading-relaxed text-ink/75">
+          Konstelasi Orion dikenal sebagai rasi bintang paling terang yang sering dipakai sebagai penunjuk arah.
+          Nama ini membawa harapan agar kami menjadi agen perubahan yang membawa pencerahan bagi Desa Oro-Oro Ombo.
+        </p>
+      </div>
+
+      <ol class="divide-y divide-ink/10 border-y border-ink/10">
+        {acronym.map((a, i) => (
+          <li data-reveal data-delay={i * 0.06} class="grid grid-cols-[5.5rem_1fr] items-baseline gap-6 py-8 sm:grid-cols-[7rem_1fr]">
+            <span class="display text-[3.4rem] text-accent sm:text-[4.2rem]">{a.letter}</span>
+            <div>
+              <h3 class="text-lg font-semibold text-ink">{a.title}</h3>
+              <p class="mt-1.5 leading-relaxed text-ink/70">{a.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ FILOSOFI: bedah logo (sticky, driven by scroll) ============ -->
+  <section id="filosofi" data-anatomy class="anatomy relative bg-night text-ice" aria-label="Bedah logo ORION">
+    <div class="anatomy-stage">
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_45%_at_32%_50%,rgba(91,162,227,.22),transparent_72%),radial-gradient(80%_60%_at_30%_110%,rgba(35,68,116,.6),transparent_70%)]"></div>
+
+      <div class="relative grid h-full grid-rows-[minmax(0,1.15fr)_auto] gap-2 px-5 pb-6 pt-24 sm:px-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-10 lg:px-16 lg:pb-12 lg:pt-28">
+        <!-- 3D + labels -->
+        <div class="relative min-h-0">
+          <div data-anatomy-canvas class="absolute inset-0">
+            <Image data-anatomy-fallback src={emblemImg} alt="" width={520}
+              class="absolute left-1/2 top-1/2 w-[min(60%,380px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" />
+          </div>
+          <div class="pointer-events-none absolute inset-0">
+            {anatomy.map((a) => (
+              <button type="button" data-label={a.piece} class="anatomy-label" aria-label={`Lihat ${a.name}`} style="opacity:0">
+                <span class="anatomy-dot" aria-hidden="true"></span>
+                <span class="anatomy-pill"><span class="text-mist/70">{a.no}</span> {a.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- story panel -->
+        <div class="flex min-h-0 flex-col justify-center lg:pb-6">
+          <div class="mb-6 flex items-center justify-between gap-6">
+            <p class="label flex items-center gap-3 text-sky"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Bedah logo</p>
+            <ol class="flex w-36 gap-1.5" aria-hidden="true">
+              {Array.from({ length: anatomySteps }).map(() => <li data-tick class="anatomy-tick"></li>)}
+            </ol>
+          </div>
+          <div class="anatomy-steps">
+            <article data-step class="anatomy-step" data-active>
+              <h2 class="display text-[clamp(2rem,4vw,3.4rem)]">Setiap bagian <span class="italic text-sky">punya arti.</span></h2>
+              <p class="mt-5 max-w-md leading-relaxed text-mist/85">Logo ORION menggambarkan phoenix dengan pena di jantungnya. Gulir untuk membedahnya satu per satu.</p>
+              <p class="label mt-8 text-mist/60">Gulir ke bawah ↓</p>
+            </article>
+            <article data-step class="anatomy-step">
+              <h2 class="display text-[clamp(2rem,4vw,3.4rem)]">Lima bagian, <span class="italic text-sky">satu kesatuan.</span></h2>
+              <p class="mt-5 max-w-md leading-relaxed text-mist/85">Emblem tersusun dari lima elemen yang ditumpuk berlapis. Tiap lapisan membawa satu nilai ORION. Klik label untuk melompat ke bagiannya.</p>
+            </article>
+            {anatomy.map((a) => (
+              <article data-step class="anatomy-step">
+                <p class="label text-mist/60">{a.no} / 05</p>
+                <h2 class="display mt-3 text-[clamp(2rem,4vw,3.4rem)]">{a.name}</h2>
+                <p class="mt-3 inline-block rounded-full border border-sky/40 px-3 py-1 text-xs font-semibold text-sky">{a.value}</p>
+                <p class="mt-5 max-w-md leading-relaxed text-mist/90">{a.text}</p>
+                <div class="mt-6 flex items-center gap-2" aria-label="Warna">
+                  {a.colors.map((c) => <span class="size-5 rounded-full ring-1 ring-white/20" style={`background:${c}`} title={c}></span>)}
+                  <span class="ml-2 font-mono text-[0.7rem] text-mist/60">{a.colors.join(" → ")}</span>
+                </div>
+              </article>
+            ))}
+            <article data-step class="anatomy-step">
+              <h2 class="display text-[clamp(2rem,4vw,3.4rem)]">Phoenix <span class="italic text-sky">berpena.</span></h2>
+              <p class="mt-5 max-w-md leading-relaxed text-mist/85">Api optimis menjaga gagasan inovatif, tiga lingkaran menandai Oro-Oro Ombo, dan sayap yang luas membawa ilmu itu turun menjadi aksi nyata.</p>
+              <a href="#lokasi" class="mt-8 inline-flex items-center gap-3 rounded-full bg-ice px-6 py-3.5 text-sm font-semibold text-night transition hover:bg-mist">
+                Lokasi & pembimbing <span aria-hidden="true">↓</span>
+              </a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOKASI & DPL ============ -->
+  <section id="lokasi" class="px-6 pt-10 pb-24 sm:px-10 lg:px-16 lg:pb-32">
+    <div class="mx-auto max-w-6xl">
+      <!-- village + DPL, split by a hairline -->
+      <div class="grid gap-12 border-t border-ink/10 pt-16 lg:grid-cols-[1.45fr_1fr] lg:gap-0 lg:pt-20">
+        <div data-reveal class="lg:pr-14">
+          <p class="flex items-center gap-2 text-sm font-medium text-ink/80">
+            <svg class="size-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            Dusun Dresel, Desa Oro-Oro Ombo, Kota Batu
+          </p>
+          <h2 class="display mt-5 text-[clamp(2rem,3.6vw,3.1rem)] text-ink">Mengabdi di lereng <span class="italic text-accent">Kota Batu.</span></h2>
+          <p class="mt-5 max-w-xl text-[1.02rem] leading-relaxed text-ink/65">
+            Desa Oro-Oro Ombo berada di Kecamatan Batu, Kota Batu, Jawa Timur. Di Dusun Dresel, kami belajar dan berkarya bersama warga selama {site.days} hari pengabdian.
+          </p>
+        </div>
+
+        <div data-reveal data-delay="0.08" class="flex items-start justify-between gap-6 lg:border-l lg:border-ink/10 lg:pl-14">
+          <div>
+            <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-ink/50">Dosen Pembimbing Lapangan (DPL)</p>
+            <p class="mt-3 text-xl font-semibold text-ink">{site.dpl.name}</p>
+            <p class="mt-1.5 font-mono text-sm tracking-wide text-ink/55">NIP. {site.dpl.nip}</p>
+            <p class="mt-4 text-sm leading-relaxed text-ink/60">{site.dpl.institution}</p>
+          </div>
+          <Image src={dplImg} alt={`Foto ${site.dpl.name}`} width={160}
+            class="size-16 shrink-0 rounded-full object-cover object-[50%_8%] ring-1 ring-ink/10 sm:size-[72px]" />
+        </div>
+      </div>
+
+      <!-- map -->
+      <div class="mt-24 lg:mt-32">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div data-reveal>
+            <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-accent">Lokasi pengabdian</p>
+            <h3 class="display mt-4 text-[clamp(2.2rem,4.6vw,3.9rem)] text-ink">Dusun Dresel, <span class="italic text-accent">Oro-Oro Ombo.</span></h3>
+            <p class="mt-3 text-ink/60">{site.address}</p>
+          </div>
+          <div data-reveal class="flex flex-wrap gap-2" data-map-controls>
+            <div class="map-toggle" role="group" aria-label="Jenis peta">
+              <button type="button" data-map-type="k" aria-pressed="true">Satelit</button>
+              <button type="button" data-map-type="m" aria-pressed="false">Peta</button>
+            </div>
+            <div class="map-toggle" role="group" aria-label="Jangkauan peta">
+              <button type="button" data-map-zoom="16" aria-pressed="true">Dusun</button>
+              <button type="button" data-map-zoom="14" aria-pressed="false">Desa</button>
+            </div>
+          </div>
+        </div>
+
+        <div data-reveal class="relative mt-8 h-[440px] overflow-hidden rounded-[28px] bg-surface ring-1 ring-ink/10 shadow-[0_30px_80px_-50px_rgba(8,24,54,.5)] sm:h-[560px]">
+          <iframe data-map
+            title={`Peta lokasi KKM: ${site.address}`}
+            src={`https://maps.google.com/maps?q=${site.geo.lat},${site.geo.lng}&t=k&z=16&hl=id&output=embed`}
+            class="absolute inset-0 h-full w-full border-0"
+            loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+          <!-- locked by default so scrolling the page never gets caught by the map -->
+          <div data-map-shield class="absolute inset-0"></div>
+          <button type="button" data-map-lock aria-pressed="true"
+            class="map-glass absolute right-4 top-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[0.78rem] font-medium text-ink">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path data-lock-shackle d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span data-lock-label>Buka peta</span>
+          </button>
+
+          <div class="map-glass absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-5 py-3.5 sm:inset-x-5 sm:bottom-5">
+            <p class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink/70">
+              <span class="inline-flex items-center gap-2 font-mono text-[0.8rem] text-ink">
+                <svg class="size-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+                {site.geo.dms}
+              </span>
+              <span>{site.distanceFromCampus}</span>
+            </p>
+            <div class="flex gap-2">
+              <a href={`https://earth.google.com/web/@${site.geo.lat},${site.geo.lng},900a,1800d,35y,0h,55t,0r`} target="_blank" rel="noopener"
+                class="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-panel/70 px-4 py-2.5 text-[0.8rem] font-medium text-ink transition hover:bg-panel">
+                <span class="hidden sm:inline">Google</span> Earth 3D <span aria-hidden="true">↗</span>
+              </a>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${site.geo.lat},${site.geo.lng}`} target="_blank" rel="noopener"
+                class="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-[0.8rem] font-semibold text-surface transition hover:bg-accent">
+                <span class="hidden sm:inline">Google</span> Maps <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ANGGOTA: per divisi, swaps in place (photo, title, colour, floating decor) ============
+       desktop: division + division logos left | photo | motto + members right
+       phone:   photo, name + role with arrows, division logos, motto -->
+  <section id="anggota" data-team class="team relative overflow-clip text-ice" aria-roledescription="carousel" aria-label="Anggota ORION per divisi"
+    style={`--team-bg:${divisions[0].bg};--team-glow:${divisions[0].glow}`}>
+    <div class="team-bg" aria-hidden="true"></div>
+
+    <!-- giant ghost words drifting behind -->
+    <div class="pointer-events-none absolute inset-x-0 top-[17%] select-none" aria-hidden="true">
+      <div class="team-ghost"><span>{teamGhost} · {teamGhost} · </span><span>{teamGhost} · {teamGhost} · </span></div>
+    </div>
+
+    <div class="team-grid relative mx-auto min-h-svh max-w-[88rem] px-6 pb-10 pt-28 sm:px-10 lg:px-16 lg:pb-14">
+      <!-- division title (desktop) -->
+      <div class="team-a-head relative z-10 hidden lg:block">
+        <p class="label flex items-center gap-3 text-sky">
+          <span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>
+          Anggota · <span data-team-count>01</span> / {String(divisions.length).padStart(2, "0")}
+        </p>
+        <div class="team-stack mt-5 min-h-[9rem]">
+          {divisions.map((d, i) => (
+            <h2 data-team-item data-title={d.id} class="display text-[clamp(2.4rem,4.4vw,4rem)] leading-[0.98]" data-active={i === 0 ? "" : undefined}>
+              {d.title.map((t, j) => (
+                <span class="block overflow-hidden pb-[0.06em]"><span data-line class={`block ${j === 1 ? "italic text-sky" : ""}`}>{t}</span></span>
+              ))}
+            </h2>
+          ))}
+        </div>
+        <div class="team-stack mt-4 min-h-[3.2rem]">
+          {divisions.map((d, i) => (
+            <p data-team-item data-desc={d.id} class="max-w-sm text-[0.95rem] leading-relaxed text-mist/85" data-active={i === 0 ? "" : undefined}>{d.desc}</p>
+          ))}
+        </div>
+      </div>
+
+      <!-- division picker: logos only -->
+      <div class="team-a-tabs relative z-10">
+        <div role="tablist" aria-label="Pilih divisi" class="flex gap-2 lg:gap-2.5">
+          {divisions.map((d, i) => (
+            <button type="button" role="tab" data-division={i} aria-selected={i === 0 ? "true" : "false"} aria-label={d.name} title={d.name}
+              data-id={d.id} data-bg={d.bg} data-glow={d.glow} data-members={d.members.map((m) => m.slug).join(" ")}
+              tabindex={i === 0 ? 0 : -1} class="team-tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="size-5 lg:size-6" aria-hidden="true"><path d={ICON[d.icon]} /></svg>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- photo + floating decor -->
+      <div data-team-stage class="team-a-stage relative h-[min(54svh,500px)] lg:h-[min(78svh,760px)]">
+        <div class="absolute inset-0" aria-hidden="true">
+          {divisions.map((d, i) => (
+            <div data-team-item data-decor={d.id} class="absolute inset-0" data-active={i === 0 ? "" : undefined}>
+              {DECOR.map(([x, y, size, depth, kind], k) => (
+                <span class="team-float" data-depth={depth} style={`left:${x}%;top:${y}%;--s:${size}px;--d:${5 + (k % 4) * 1.3}s;--delay:${-k * 0.7}s`}>
+                  {kind === "icon" && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" class="size-full text-mist"><path d={ICON[d.icon]} /></svg>
+                  )}
+                  {kind === "circle" && <i class="block size-full rounded-full bg-gradient-to-b from-sky to-mist"></i>}
+                  {kind === "star" && <i class="block size-full rotate-45 rounded-[2px] bg-ice shadow-[0_0_14px_rgba(220,235,255,.9)]"></i>}
+                  {kind === "belt" && <span class="belt text-sky"><i></i><i></i><i></i></span>}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+        {divisions.flatMap((d, i) => d.members.map((m, j) => (
+          <Image data-team-item data-photo={m.slug} src={m.photo} alt={`${m.name}, ${m.role}`} widths={[360, 560, 760]} sizes="(min-width: 1024px) 34vw, 80vw"
+            class="team-photo" style={`height:${photoHeight(m.photo)}`} loading={i === 0 ? "eager" : "lazy"} data-active={i === 0 && j === 0 ? "" : undefined} />
+        )))}
+      </div>
+
+      <!-- phone: arrows to step through members (right of the division logos) -->
+      <div class="team-a-arrows relative z-10 flex gap-2 lg:hidden">
+        <button type="button" data-step="-1" class="team-arrow" aria-label="Anggota sebelumnya">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button type="button" data-step="1" class="team-arrow" aria-label="Anggota berikutnya">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- phone: name + role -->
+      <div class="team-a-mhead relative z-10 lg:hidden">
+        <div class="team-stack min-h-[4rem]" aria-live="polite">
+          {divisions.flatMap((d, i) => d.members.map((m, j) => (
+            <div data-team-item data-mhead={m.slug} data-active={i === 0 && j === 0 ? "" : undefined}>
+              <p class="display text-[2.1rem] leading-none text-ice">{m.name}</p>
+              <p class="mt-2 text-sm font-medium text-sky">{m.role}</p>
+            </div>
+          )))}
+        </div>
+      </div>
+
+      <!-- division motto -->
+      <div class="team-a-motto relative z-10">
+        <div class="team-stack min-h-[4.5rem] lg:min-h-[5.5rem]">
+          {divisions.map((d, i) => (
+            <p data-team-item data-motto={d.id} class="display text-[clamp(1.4rem,2.2vw,2rem)] italic leading-tight text-ice" data-active={i === 0 ? "" : undefined}>{d.motto}</p>
+          ))}
+        </div>
+        <p class="mt-3 hidden text-sm text-mist/70 lg:block">{totalMembers} mahasiswa, {divisions.length} divisi, satu arah.</p>
+      </div>
+
+      <!-- member picker (desktop) -->
+      <div class="team-a-chips relative z-10 hidden lg:block lg:border-t lg:border-white/10 lg:pt-6">
+        <div class="team-stack min-h-[3.5rem]">
+          {divisions.map((d, i) => (
+            <ul data-team-item data-chips={d.id} class="flex flex-wrap content-start gap-2" data-active={i === 0 ? "" : undefined} aria-label={`Anggota ${d.name}`}>
+              {d.members.map((m, j) => (
+                <li>
+                  <button type="button" data-member={m.slug} aria-pressed={i === 0 && j === 0 ? "true" : "false"} class="team-chip">
+                    <Image src={m.face} alt="" width={72} class="size-8 rounded-full bg-white/10 object-cover object-top" />
+                    <span>{m.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+
+      <!-- active member -->
+      <div class="team-a-info relative z-10">
+        <div class="team-stack min-h-[6rem] lg:min-h-[8.5rem]">
+          {divisions.flatMap((d, i) => d.members.map((m, j) => (
+            <div data-team-item data-info={m.slug} data-active={i === 0 && j === 0 ? "" : undefined}>
+              <p class="hidden text-xl font-semibold text-ice lg:block">{m.name}</p>
+              <p class="text-sm text-mist/75 lg:mt-1"><span class="hidden lg:inline">{m.role} · </span>{m.prodi}</p>
+              <p class="display mt-3 max-w-sm text-[1.15rem] italic leading-snug text-ice/90 lg:mt-4">“{m.motto}”</p>
+            </div>
+          )))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PEMAPARAN PROKER ============ -->
+  <!-- stacking cards: every card sticks and the next slides up over it; a card taller than the
+       screen sticks once its bottom is in view (scripts/stack.ts sets each card's sticky top) -->
+  <section id="pemaparan" data-stack class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
+    <div class="mx-auto max-w-6xl">
+      <div class="flex flex-wrap items-end justify-between gap-8">
+        <div>
+          <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.pemaparan.label}</p>
+          <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">{T.pemaparan.title} <span class="italic text-accent">{T.pemaparan.titleAccent}</span></h2>
+        </div>
+        <p data-reveal class="max-w-sm leading-relaxed text-ink/65">{T.pemaparan.desc}</p>
+      </div>
+
+      <ol data-stack-list class="stack mt-16">
+        {pemaparan.map((p) => (
+          <li class="stack-card">
+            <article class="stack-inner" aria-labelledby={`pp-${p.id}`}>
+              <div class="stack-side">
+                {p.image && (
+                  <Image src={p.image} alt="" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 40vw, 100vw"
+                    class="absolute inset-0 size-full object-cover opacity-45" />
+                )}
+                <span class="stack-ghost" aria-hidden="true">{p.no}</span>
+                <div class="relative">
+                  <p class="label flex items-center gap-3 text-mist/80"><span>{p.no} / {String(pemaparan.length).padStart(2, "0")}</span><span class="rounded-full border border-mist/30 px-3 py-1 text-[0.62rem]">{p.tag}</span></p>
+                </div>
+                <div class="relative mt-auto pt-10">
+                  <h3 id={`pp-${p.id}`} class="display text-[clamp(2.2rem,3.6vw,3.3rem)] leading-[1.02] text-ice">{p.name}</h3>
+                  {p.subtitle && <p class="mt-2 text-lg italic text-sky">{p.subtitle}</p>}
+                  <p class="mt-4 max-w-sm text-sm text-mist/80">{p.tagline}</p>
+                </div>
+              </div>
+              <div class="stack-body">
+                <p class="text-[1.02rem] leading-relaxed text-ice/90">{p.about ?? p.tagline}</p>
+                {(p.partner || p.audience || p.place) && (
+                  <dl class="mt-7 grid gap-x-6 gap-y-4 border-y border-white/10 py-5 sm:grid-cols-3">
+                    {p.partner && <div><dt class="label text-[0.62rem] text-mist/60">Mitra</dt><dd class="mt-1 text-sm text-ice">{p.partner}</dd></div>}
+                    {p.audience && <div><dt class="label text-[0.62rem] text-mist/60">Sasaran</dt><dd class="mt-1 text-sm text-ice">{p.audience}</dd></div>}
+                    {p.place && <div><dt class="label text-[0.62rem] text-mist/60">Lokasi</dt><dd class="mt-1 text-sm text-ice">{p.place}</dd></div>}
+                  </dl>
+                )}
+                {p.activities.length > 0 && (
+                  <>
+                    <p class="label mt-7 text-[0.62rem] text-mist/60">Rangkaian kegiatan</p>
+                    <ol class="mt-3 space-y-2.5">
+                      {p.activities.map((a, j) => (
+                        <li class="flex gap-3 text-sm leading-relaxed text-mist/90">
+                          <span class="mt-0.5 font-mono text-xs text-sky">{String(j + 1).padStart(2, "0")}</span><span>{a}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+                {p.impact && (
+                  <p class="mt-auto rounded-2xl bg-white/[0.06] p-4 text-sm leading-relaxed text-ice/90 lg:mt-7">
+                    <span class="label mr-2 text-[0.62rem] text-sky">Dampak</span>{p.impact}
+                  </p>
+                )}
+              </div>
+            </article>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ PROKER ============ -->
+  <section id="proker" class="bg-night px-6 dark:bg-[#0b1d40] py-24 text-ice sm:px-10 lg:px-16 lg:py-36">
+    <div class="mx-auto max-w-6xl">
+      <div class="flex flex-wrap items-end justify-between gap-8">
+        <div>
+          <p data-reveal class="label flex items-center gap-3 text-sky"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.proker.label}</p>
+          <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)]">{T.proker.title} <span class="italic text-sky">{T.proker.titleAccent}</span></h2>
+        </div>
+        <p data-reveal class="max-w-sm leading-relaxed text-mist/85">{T.proker.desc}</p>
+      </div>
+
+      <ul class="mt-16 grid gap-px overflow-hidden rounded-3xl bg-ice/10 sm:grid-cols-2 lg:grid-cols-3">
+        {programs.map((p, i) => (
+          <li data-reveal data-delay={(i % 3) * 0.07} class="group relative flex min-h-[19rem] flex-col bg-night p-8 dark:bg-[#0b1d40] transition-colors duration-500 hover:bg-[#0d2247]">
+            <div class="flex items-center justify-between">
+              <span class="label text-mist/60">{p.no}</span>
+              <span class="label rounded-full border border-mist/25 px-3 py-1 text-[0.62rem] text-mist/85">{p.tag}</span>
+            </div>
+            <h3 class="display mt-auto pt-10 text-[2rem] text-ice">{p.name}</h3>
+            <p class="mt-2 text-sm italic text-sky">{p.tagline}</p>
+            <p class="mt-4 text-[0.92rem] leading-relaxed text-mist/80">{p.text}</p>
+            <span class="absolute inset-x-8 bottom-0 h-px origin-left scale-x-0 bg-sky transition-transform duration-700 ease-out group-hover:scale-x-100" aria-hidden="true"></span>
+          </li>
+        ))}
+        <li data-reveal class="relative flex min-h-[19rem] flex-col justify-between bg-flame p-8 sm:col-span-2 lg:col-span-2">
+          <span class="belt text-mist" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div>
+            <p class="display text-[2rem] text-white">{T.proker.ctaText}</p>
+            <a href="#dokumentasi" class="mt-6 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-deep transition hover:bg-ice">
+              {T.proker.ctaButton} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ DOKUMENTASI ============ -->
+  <!-- entries come from the admin panel (src/content/dokumentasi); placeholders until the first one is published -->
+  {gallery.length === 0 ? (
+    <section id="dokumentasi" class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
+      <div class="mx-auto max-w-6xl">
+        <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.dokumentasi.label}</p>
+        <h2 data-reveal class="display mt-6 max-w-3xl text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">{T.dokumentasi.emptyTitle} <span class="italic text-accent">{T.dokumentasi.emptyAccent}</span></h2>
+        <div class="mt-14 grid gap-4 sm:grid-cols-3">
+          {["Penerjunan", "Aksi proker", "Bersama warga"].map((t, i) => (
+            <div data-reveal data-delay={i * 0.08} class="flex aspect-[4/5] flex-col justify-end rounded-3xl border border-dashed border-ink/20 bg-panel/60 p-6">
+              <p class="label text-ink/50">{t}</p>
+              <p class="mt-2 text-sm text-ink/60">{T.dokumentasi.emptyCard}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ) : (
+    <section id="dokumentasi" data-gallery class="gallery" style={`--n:${gallery.length}`} aria-labelledby="gallery-title">
+      <!-- clothesline gallery: the stage holds the screen while scrolling slides the prints along a
+           line running into the distance; clicking a print brings it to the front with its story
+           (scripts/gallery.ts adds data-3d; without it the prints are a plain grid) -->
+      <div class="gallery-stage" data-gallery-stage>
+        <div class="gallery-intro" data-gallery-intro>
+          <p class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.dokumentasi.label}</p>
+          <h2 id="gallery-title" class="display mt-4 text-[clamp(2.6rem,5.6vw,5.4rem)] leading-[0.95] text-ink">{T.dokumentasi.title}<br /><span class="italic text-accent">{T.dokumentasi.titleAccent}</span></h2>
+          <p data-gallery-desc class="mt-6 max-w-[19rem] text-sm leading-relaxed text-ink/65">{T.dokumentasi.desc}</p>
+          <div data-gallery-info class="gallery-info" hidden aria-live="polite">
+            <p data-info-title class="display text-[1.6rem] leading-tight text-ink"></p>
+            <p data-info-meta class="label mt-2 text-[0.62rem] text-ink/55"></p>
+            <p data-info-caption class="mt-3 text-sm text-ink/70"></p>
+            <p data-info-summary class="mt-2 max-w-[20rem] text-sm leading-relaxed text-ink/65"></p>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <button type="button" data-info-close class="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5">Tutup</button>
+              <a data-info-link href="#" class="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface transition hover:opacity-90">Lihat cerita <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </div>
+        <p class="gallery-count label"><span data-gallery-count>01</span> — {String(gallery.length).padStart(2, "0")}</p>
+        <p class="gallery-hint label">{T.dokumentasi.hint}</p>
+
+        <svg class="gallery-wire" data-gallery-wire aria-hidden="true"><path /></svg>
+        <ul class="gallery-world" data-gallery-world>
+          {gallery.map((p, i) => (
+            <li class="gallery-item" data-gallery-item>
+              <!-- wooden peg: two jaw blocks (face, notched sides, top) around a steel spring -->
+              <span class="gallery-peg" data-peg aria-hidden="true">
+                <i class="peg-shadow"></i>
+                <span class="peg-jaw peg-back"><i class="peg-face"></i><i class="peg-side peg-l"></i><i class="peg-side peg-r"></i><i class="peg-top"></i></span>
+                <span class="peg-jaw peg-front"><i class="peg-face"></i><i class="peg-side peg-l"></i><i class="peg-side peg-r"></i><i class="peg-top"></i></span>
+                <i class="peg-coil peg-cl"></i><i class="peg-coil peg-cr"></i>
+              </span>
+              <button type="button" class="gallery-photo" data-open={i} aria-label={`Lihat foto: ${p.title}${p.caption ? `, ${p.caption}` : ""}`}>
+                <span class="gallery-sheet" data-sheet>
+                  <Image src={p.image} alt="" widths={[640, 1000, 1400]} sizes="(min-width: 768px) 52vw, 80vw" loading={i < 4 ? "eager" : "lazy"} />
+                  <span class="gallery-veil" data-veil></span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <dialog data-gallery-dialog class="gallery-dialog" aria-label="Foto dokumentasi">
+        <figure class="gallery-dialog-figure">
+          <img data-dialog-img alt="" />
+          <figcaption class="mt-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p data-dialog-meta class="label text-mist/75"></p>
+              <p data-dialog-title class="display mt-2 text-[1.7rem] leading-tight text-ice"></p>
+              <p data-dialog-caption class="mt-1 text-sm text-mist/80"></p>
+            </div>
+            <a data-dialog-link href="#" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-deep transition hover:bg-ice">Lihat cerita <span aria-hidden="true">→</span></a>
+          </figcaption>
+        </figure>
+        <button type="button" data-dialog-close class="gallery-dialog-btn right-4 top-4" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <button type="button" data-dialog-step="-1" class="gallery-dialog-btn left-4 top-1/2 -translate-y-1/2" aria-label="Foto sebelumnya">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button type="button" data-dialog-step="1" class="gallery-dialog-btn right-4 top-1/2 -translate-y-1/2" aria-label="Foto berikutnya">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </dialog>
+      <script type="application/json" data-gallery-data set:html={JSON.stringify(gallery.map((p) => ({
+        src: p.full, alt: p.caption ?? p.title, title: p.title, caption: p.caption ?? "", meta: p.meta, href: p.href, summary: p.summary,
+      })))}></script>
+    </section>
+  )}
+
+  <!-- ============ FOOTER ============ -->
+  <!-- same surface as the Dokumentasi section above it, so the page ends in one colour -->
+  <footer class="bg-surface px-6 py-8 text-xs text-ink/60 sm:px-10 lg:px-16">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-6">
+      <p>© 2026 Kelompok KKM ORION · UIN Maulana Malik Ibrahim Malang</p>
+      <p class="hidden shrink-0 font-medium text-ink/80 md:block">{site.village}, {site.city}</p>
+    </div>
+  </footer>
+</Layout>
+
+<script>
+  import { initMotion } from "../scripts/motion";
+  import { initStack } from "../scripts/stack";
+  import { initGallery } from "../scripts/gallery";
+
+  initMotion();
+  initStack(document.querySelector<HTMLElement>("[data-stack]")!);
+  const galleryEl = document.querySelector<HTMLElement>("[data-gallery]");
+  if (galleryEl) initGallery(galleryEl);
+
+  // navbar: docked on the Home hero, floating once the hero has scrolled past
+  const header = document.querySelector<HTMLElement>(".site-header")!;
+  const hero = document.getElementById("beranda")!;
+  let ticking = false;
+  const updateNav = () => {
+    ticking = false;
+    // 160px: more than the 6rem scroll-padding, so jumping to "Tentang" already counts as past Home
+    const floating = hero.getBoundingClientRect().bottom < 160;
+    const next = floating ? "floating" : "docked";
+    if (header.dataset.state !== next) header.dataset.state = next;
+  };
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(updateNav); } }, { passive: true });
+  addEventListener("resize", updateNav);
+  updateNav();
+
+  // theme toggle: the class is set before first paint in Layout.astro
+  const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]")!;
+  const syncToggle = () => {
+    const dark = document.documentElement.classList.contains("dark");
+    toggle.setAttribute("aria-pressed", String(dark));
+    toggle.setAttribute("aria-label", dark ? "Ganti ke tema terang" : "Ganti ke tema gelap");
+  };
+  syncToggle();
+  toggle.addEventListener("click", () => {
+    const dark = document.documentElement.classList.toggle("dark");
+    localStorage.setItem("theme", dark ? "dark" : "light");
+    syncToggle();
+  });
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-nav]")];
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id;
+      links.forEach((a) => a.setAttribute("aria-current", String(a.hash === `#${id}`)));
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  links.forEach((a) => { const t = document.querySelector(a.hash); if (t) spy.observe(t); });
+  document.querySelectorAll("header details a").forEach((a) =>
+    a.addEventListener("click", () => a.closest("details")?.removeAttribute("open")));
+
+  // map: Satelit/Peta + Dusun/Desa switch the embed; the shield keeps page scroll free until unlocked
+  const mapFrame = document.querySelector<HTMLIFrameElement>("[data-map]")!;
+  const mapState = { t: "k", z: "16" };
+  const updateMap = () => {
+    const u = new URL(mapFrame.src);
+    u.searchParams.set("t", mapState.t);
+    u.searchParams.set("z", mapState.z);
+    mapFrame.src = u.toString();
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-map-type],[data-map-zoom]").forEach((b) => b.addEventListener("click", () => {
+    const key = b.dataset.mapType ? "t" : "z";
+    mapState[key] = (b.dataset.mapType ?? b.dataset.mapZoom)!;
+    b.parentElement!.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    updateMap();
+  }));
+  const shield = document.querySelector<HTMLElement>("[data-map-shield]")!;
+  const lockBtn = document.querySelector<HTMLButtonElement>("[data-map-lock]")!;
+  lockBtn.addEventListener("click", () => {
+    const locked = lockBtn.getAttribute("aria-pressed") !== "true";
+    lockBtn.setAttribute("aria-pressed", String(locked));
+    shield.hidden = !locked;
+    lockBtn.querySelector("[data-lock-label]")!.textContent = locked ? "Buka peta" : "Kunci peta";
+    lockBtn.querySelector("[data-lock-shackle]")!.setAttribute("d", locked ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2");
+  });
+
+  // members carousel
+  import("../scripts/team").then(({ initTeam }) => initTeam(document.querySelector<HTMLElement>("[data-team]")!));
+
+  // logo anatomy section: build its 3D scene once it gets close to the viewport
+  const anatomyEl = document.querySelector<HTMLElement>("[data-anatomy]")!;
+  const anatomyIO = new IntersectionObserver(async ([e]) => {
+    if (!e.isIntersecting) return;
+    anatomyIO.disconnect();
+    const { mountAnatomy } = await import("../scripts/anatomy3d");
+    mountAnatomy(anatomyEl);
+  }, { rootMargin: "600px" });
+  anatomyIO.observe(anatomyEl);
+
+  // load the 3D scene after first paint so text and buttons never wait for it
+  const host = document.getElementById("emblem-host")!;
+  const start = async () => {
+    const { mountEmblem } = await import("../scripts/emblem3d");
+    if (mountEmblem(host)) {
+      const fb = document.getElementById("emblem-fallback");
+      if (fb) fb.style.opacity = "0";
+    }
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 });
+  else setTimeout(start, 300);
+</script>

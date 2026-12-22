@@ -1,0 +1,16 @@
+{
+  "order": 2,
+  "name": "Ngaji Ceria",
+  "tag": "Pendidikan",
+  "tagline": "Belajar mengaji yang hangat dan bermakna.",
+  "subtitle": "Belajar Bareng di TPQ",
+  "about": "Pendampingan belajar mengaji untuk anak-anak TPQ. Tim membantu ustadz dan ustadzah supaya suasana belajar lebih interaktif dan menyenangkan.",
+  "partner": "Pengajar TPQ",
+  "audience": "Santri TPQ",
+  "activities": [
+    "Membantu mengajar membaca Al-Qur'an",
+    "Mendampingi hafalan surat pendek dan doa harian",
+    "Menyelipkan permainan edukatif supaya anak tetap semangat"
+  ],
+  "impact": "Anak lebih antusias mengaji dan pengajar TPQ terbantu."
+}

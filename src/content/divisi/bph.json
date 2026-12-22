@@ -1,0 +1,12 @@
+{
+  "order": 1,
+  "short": "BPH",
+  "name": "Badan Pengurus Harian",
+  "titleTop": "Badan Pengurus",
+  "titleBottom": "Harian.",
+  "motto": "Arah yang jelas, langkah yang tertata.",
+  "desc": "Menjaga arah kelompok: memimpin, mencatat, dan mengelola setiap amanah.",
+  "icon": "nib",
+  "bg": "#081836",
+  "glow": "#5ba2e3"
+}

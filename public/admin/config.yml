@@ -1,0 +1,279 @@
+# Admin panel ORION (Sveltia CMS). Buka /admin/ di situs yang sudah di-deploy.
+# Field di sini harus sama dengan schema di src/content.config.ts dan src/data/content.ts.
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms@5/schema/sveltia-cms.json
+
+backend:
+  name: github
+  # GANTI: akun-atau-organisasi/nama-repo di GitHub
+  repo: GANTI-USERNAME/orion-web
+  branch: main
+  # GANTI: URL Cloudflare Worker sveltia-cms-auth (lihat README, bagian "Admin panel")
+  base_url: https://sveltia-cms-auth.GANTI.workers.dev
+  commit_messages:
+    create: "konten: tambah {{collection}} “{{slug}}”"
+    update: "konten: ubah {{collection}} “{{slug}}”"
+    delete: "konten: hapus {{collection}} “{{slug}}”"
+    uploadMedia: "media: unggah “{{path}}”"
+    deleteMedia: "media: hapus “{{path}}”"
+
+app_title: Admin ORION
+logo:
+  src: /favicon.png
+
+# global fallback (Asset Library); setiap koleksi yang punya gambar menimpanya sendiri
+media_folder: /src/assets/dokumentasi
+public_folder: /src/assets/dokumentasi
+
+media_libraries:
+  default:
+    config:
+      max_file_size: 15000000
+      # foto HP (JPEG/HEIC 5–10 MB) dikecilkan jadi WebP sebelum masuk repo
+      transformations:
+        raster_image:
+          format: webp
+          quality: 82
+          width: 2400
+          height: 2400
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  # ---------- PEMAPARAN PROKER: kartu bertumpuk berisi rincian tiap program ----------
+  - name: pemaparan
+    label: Pemaparan Proker
+    label_singular: Pemaparan proker
+    description: Kartu bertumpuk di bagian "Pemaparan Proker". Judul dan deskripsi bagiannya ada di menu "Teks Judul Halaman".
+    folder: src/content/pemaparan
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: name
+    slug: "{{name}}"
+    summary: "{{order}}. {{name}} · {{tag}}"
+    sortable_fields: [order, name]
+    media_folder: /src/assets/pemaparan
+    public_folder: ../../assets/pemaparan
+    fields:
+      - { name: order, label: Urutan, widget: number, value_type: int, min: 1, hint: "Kartu diurutkan dari angka terkecil; nomornya (01, 02, …) mengikuti urutan ini." }
+      - { name: name, label: Nama program, widget: string }
+      - { name: tag, label: Kategori, widget: string, hint: "Mis. Lingkungan, Pendidikan, Kesehatan." }
+      - { name: subtitle, label: Subjudul, widget: string, required: false, hint: "Teks miring di bawah nama, mis. “Aksi Hijau Bareng Karang Taruna”." }
+      - { name: tagline, label: Tagline, widget: string }
+      - { name: about, label: Penjelasan, widget: text, required: false, hint: Paragraf pertama di sisi kanan kartu. }
+      - { name: partner, label: Mitra, widget: string, required: false }
+      - { name: audience, label: Sasaran, widget: string, required: false }
+      - { name: place, label: Lokasi, widget: string, required: false }
+      - { name: activities, label: Rangkaian kegiatan, label_singular: Kegiatan, widget: list, required: false, field: { name: item, label: Kegiatan, widget: string } }
+      - { name: impact, label: Dampak, widget: text, required: false }
+      - { name: image, label: Foto latar kartu, widget: image, required: false, hint: Tampil samar di sisi kiri kartu. Boleh dikosongkan. }
+
+  # ---------- PROGRAM KERJA: kartu ringkas dalam grid ----------
+  - name: proker
+    label: Program Kerja
+    label_singular: Program kerja
+    description: Kartu ringkas di bagian "Program Kerja", juga pilihan proker di Dokumentasi. Judul dan deskripsi bagiannya ada di menu "Teks Judul Halaman".
+    folder: src/content/proker
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: name
+    slug: "{{name}}"
+    summary: "{{order}}. {{name}} · {{tag}}"
+    sortable_fields: [order, name]
+    fields:
+      - { name: order, label: Urutan, widget: number, value_type: int, min: 1 }
+      - { name: name, label: Nama program, widget: string }
+      - { name: tag, label: Kategori, widget: string, hint: "Mis. Lingkungan, Pendidikan, Kesehatan." }
+      - { name: tagline, label: Tagline, widget: string }
+      - { name: text, label: Deskripsi singkat, widget: text }
+
+  # ---------- DOKUMENTASI: foto di tali jemuran + halaman cerita ----------
+  - name: dokumentasi
+    label: Dokumentasi
+    label_singular: Dokumentasi
+    description: Setiap entri menjadi foto di tali jemuran (foto sampul lalu galeri) dan punya halaman cerita sendiri.
+    folder: src/content/dokumentasi
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    identifier_field: title
+    slug: "{{year}}-{{month}}-{{day}}-{{title}}"
+    summary: "{{date | date('YYYY-MM-DD')}} · {{title}}"
+    sortable_fields: [date, title]
+    media_folder: /src/assets/dokumentasi
+    public_folder: ../../assets/dokumentasi
+    fields:
+      - { name: title, label: Judul, widget: string }
+      - name: date
+        label: Tanggal kegiatan
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        hint: Urutan foto di tali mengikuti tanggal ini (paling lama di depan).
+      - name: proker
+        label: Program kerja
+        widget: relation
+        collection: proker
+        value_field: "{{slug}}"
+        search_fields: [name]
+        display_fields: [name]
+        required: false
+        hint: Kosongkan untuk kegiatan di luar proker (penerjunan, perpisahan, dll).
+      - { name: summary, label: Ringkasan, widget: text, required: false, hint: "1–2 kalimat; tampil saat foto disorot dan dibuka." }
+      - { name: cover, label: Foto sampul, widget: image, hint: "Foto pertama di tali. Paling pas rasio 4:3 (melebar)." }
+      - { name: coverAlt, label: Keterangan foto sampul, widget: string, required: false, hint: "Mis. “Warga dan mahasiswa memilah sampah di TPS”." }
+      - name: photos
+        label: Galeri foto
+        label_singular: Foto
+        widget: list
+        required: false
+        summary: "{{fields.caption}}"
+        hint: Setiap foto di sini ikut digantung di tali setelah foto sampul.
+        fields:
+          - { name: image, label: Foto, widget: image }
+          - { name: caption, label: Keterangan, widget: string, required: false }
+      - { name: draft, label: Simpan sebagai draf (belum tampil), widget: boolean, default: false, required: false }
+      - { name: body, label: Cerita, widget: markdown, required: false, hint: Isi halaman cerita (tombol “Lihat cerita”). }
+
+  # ---------- TEKS JUDUL HALAMAN: label, judul, deskripsi tiap bagian ----------
+  - name: halaman
+    label: Teks Judul Halaman
+    description: Label kecil, judul (bagian tegak + bagian miring berwarna), dan deskripsi di atas setiap bagian.
+    files:
+      - name: pemaparan
+        label: Pemaparan Proker
+        file: src/content/halaman/pemaparan.json
+        fields:
+          - { name: label, label: Label kecil, widget: string }
+          - { name: title, label: Judul (tegak), widget: string }
+          - { name: titleAccent, label: "Judul (miring, berwarna)", widget: string }
+          - { name: desc, label: Deskripsi, widget: text }
+      - name: proker
+        label: Program Kerja
+        file: src/content/halaman/proker.json
+        fields:
+          - { name: label, label: Label kecil, widget: string }
+          - { name: title, label: Judul (tegak), widget: string }
+          - { name: titleAccent, label: "Judul (miring, berwarna)", widget: string }
+          - { name: desc, label: Deskripsi, widget: text }
+          - { name: ctaText, label: Teks kotak ajakan, widget: string }
+          - { name: ctaButton, label: Tulisan tombol ajakan, widget: string }
+      - name: dokumentasi
+        label: Dokumentasi
+        file: src/content/halaman/dokumentasi.json
+        fields:
+          - { name: label, label: Label kecil, widget: string }
+          - { name: title, label: Judul baris 1 (tegak), widget: string }
+          - { name: titleAccent, label: "Judul baris 2 (miring, berwarna)", widget: string }
+          - { name: desc, label: Deskripsi, widget: text, hint: Diganti keterangan foto saat foto disorot. }
+          - { name: hint, label: Petunjuk di bawah, widget: string }
+          - { name: emptyTitle, label: Judul saat belum ada dokumentasi, widget: string }
+          - { name: emptyAccent, label: Judul miring saat belum ada dokumentasi, widget: string }
+          - { name: emptyCard, label: Teks kartu kosong, widget: string }
+
+  # ---------- ANGGOTA ----------
+  - name: anggota
+    label: Anggota
+    label_singular: Anggota
+    folder: src/content/anggota
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: name
+    slug: "{{name}}"
+    summary: "{{order}}. {{name}} · {{role}}"
+    sortable_fields: [order, name]
+    media_folder: /src/assets/members
+    public_folder: ../../assets/members
+    fields:
+      - { name: order, label: Urutan, widget: number, value_type: int, min: 1, hint: Urutan tampil di carousel. }
+      - { name: name, label: Nama panggilan, widget: string }
+      - name: division
+        label: Divisi
+        widget: relation
+        collection: divisi
+        value_field: "{{slug}}"
+        search_fields: [name]
+        display_fields: [name]
+      - { name: role, label: Jabatan, widget: string, hint: "Mis. Ketua, Sekretaris, Divisi Acara." }
+      - name: prodi
+        label: Program studi
+        widget: select
+        options: [Teknik Informatika, Ilmu Hadist]
+      - { name: motto, label: Motto, widget: text }
+      - name: photo
+        label: Foto badan
+        widget: image
+        hint: PNG tanpa background, dari kepala sampai di bawah lutut. Paling rapi kalau diproses dulu dengan scripts/prep-members.py.
+      - { name: face, label: Foto wajah (bulat kecil), widget: image, required: false, hint: Kosongkan untuk memakai bagian atas foto badan. }
+
+  # ---------- DIVISI ----------
+  - name: divisi
+    label: Divisi
+    label_singular: Divisi
+    folder: src/content/divisi
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: name
+    slug: "{{short}}"
+    summary: "{{order}}. {{name}}"
+    sortable_fields: [order, name]
+    fields:
+      - { name: order, label: Urutan, widget: number, value_type: int, min: 1 }
+      - { name: short, label: Singkatan, widget: string }
+      - { name: name, label: Nama lengkap, widget: string }
+      - { name: titleTop, label: Judul baris 1, widget: string }
+      - { name: titleBottom, label: Judul baris 2 (miring), widget: string }
+      - { name: motto, label: Motto divisi, widget: string }
+      - { name: desc, label: Deskripsi, widget: text }
+      - name: icon
+        label: Ikon
+        widget: select
+        options:
+          - { label: Pena, value: nib }
+          - { label: Kamera, value: camera }
+          - { label: Obrolan, value: chat }
+          - { label: Mikrofon, value: mic }
+      - { name: bg, label: Warna latar, widget: color }
+      - { name: glow, label: Warna cahaya, widget: color }
+
+  # ---------- INFO SITUS ----------
+  - name: pengaturan
+    label: Info Situs
+    files:
+      - name: site
+        label: Lokasi, periode & DPL
+        file: src/content/site.json
+        media_folder: /src/assets
+        public_folder: /src/assets
+        fields:
+          - { name: village, label: Desa, widget: string }
+          - { name: city, label: Kota, widget: string }
+          - { name: period, label: Periode, widget: string }
+          - { name: days, label: Jumlah hari, widget: number, value_type: int }
+          - { name: address, label: Alamat lengkap, widget: string }
+          - name: geo
+            label: Koordinat
+            widget: object
+            fields:
+              - { name: lat, label: Lintang, widget: number, value_type: float }
+              - { name: lng, label: Bujur, widget: number, value_type: float }
+              - { name: dms, label: Teks koordinat, widget: string }
+          - { name: distanceFromCampus, label: Jarak dari kampus, widget: string }
+          - name: dpl
+            label: Dosen Pembimbing Lapangan
+            widget: object
+            fields:
+              - { name: name, label: Nama & gelar, widget: string }
+              - { name: nip, label: NIP, widget: string }
+              - { name: institution, label: Instansi, widget: string }
+              - { name: photo, label: Foto, widget: image }
+          - { name: teamGhost, label: Teks latar bagian Anggota, widget: string }

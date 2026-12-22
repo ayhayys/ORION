@@ -1,0 +1,14 @@
+{
+  "order": 4,
+  "name": "Sekolah Rapi",
+  "tag": "Fasilitas",
+  "tagline": "Fasilitas kecil, kebiasaan besar.",
+  "subtitle": "Tempat Sampah Besi untuk Sekolah",
+  "about": "Pembuatan tempat sampah berbahan besi untuk sekolah. Fasilitas ini mendukung lingkungan sekolah yang bersih dan membiasakan siswa membuang sampah pada tempatnya.",
+  "audience": "Pihak sekolah",
+  "activities": [
+    "Merancang dan membuat tempat sampah dari besi",
+    "Menyerahkannya ke pihak sekolah"
+  ],
+  "impact": "Sekolah punya fasilitas kebersihan yang awet, dan siswa terbiasa membuang sampah pada tempatnya."
+}

@@ -1,0 +1,10 @@
+{
+  "order": 10,
+  "name": "Safika",
+  "division": "acara",
+  "role": "Divisi Acara",
+  "prodi": "Teknik Informatika",
+  "motto": "Detail kecil yang membuat acara terasa besar.",
+  "photo": "../../assets/members/fika.png",
+  "face": "../../assets/members/fika-face.png"
+}

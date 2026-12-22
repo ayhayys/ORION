@@ -1,0 +1,82 @@
+---
+// One documentation entry from the admin panel: story text plus its photo gallery.
+import { Image } from "astro:assets";
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import { site, getDocs, formatDate } from "../../data/content";
+import wordmarkNavy from "../../assets/wordmark-navy.png";
+import wordmarkWhite from "../../assets/wordmark-white.png";
+
+export async function getStaticPaths() {
+  const docs = await getDocs();
+  return docs.map((doc, i) => ({ params: { id: doc.id }, props: { doc, newer: docs[i - 1], older: docs[i + 1] } }));
+}
+
+const { doc, newer, older } = Astro.props;
+const { Content } = await render(doc);
+const { title, date, summary, cover, coverAlt, photos } = doc.data;
+---
+
+<Layout title={`${title} · Dokumentasi ORION`} description={summary ?? `Dokumentasi KKM ORION di ${site.village}, ${site.city}.`}>
+  <header class="px-6 pt-8 sm:px-10 lg:px-16">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-6">
+      <a href="/" aria-label="ORION, kembali ke beranda">
+        <Image src={wordmarkNavy} alt="" height={28} class="h-7 w-auto dark:hidden" />
+        <Image src={wordmarkWhite} alt="" height={28} class="hidden h-7 w-auto dark:block" />
+      </a>
+      <a href="/#dokumentasi" class="text-sm font-semibold text-accent hover:underline">← Semua dokumentasi</a>
+    </div>
+  </header>
+
+  <main class="px-6 pb-24 pt-14 sm:px-10 lg:px-16 lg:pt-20">
+    <article class="mx-auto max-w-5xl">
+      <p class="label flex items-center gap-3 text-accent">
+        <span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>
+        <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+        {doc.prokerName && <span>· {doc.prokerName}</span>}
+      </p>
+      <h1 class="display mt-5 max-w-3xl text-[clamp(2.3rem,5vw,4rem)] leading-[1.02] text-ink">{title}</h1>
+      {summary && <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink/70">{summary}</p>}
+
+      <Image src={cover} alt={coverAlt ?? title} widths={[640, 1024, 1600]} sizes="(min-width: 1024px) 64rem, 100vw"
+        class="mt-12 aspect-[16/9] w-full rounded-3xl object-cover" loading="eager" />
+
+      <div class="doc-body mt-12 max-w-2xl text-[1.05rem] leading-relaxed text-ink/80">
+        <Content />
+      </div>
+
+      {photos.length > 0 && (
+        <ul class="mt-14 columns-1 gap-4 sm:columns-2 lg:columns-3">
+          {photos.map((p) => (
+            <li class="mb-4 break-inside-avoid">
+              <figure>
+                <Image src={p.image} alt={p.caption ?? title} widths={[420, 640, 900]} sizes="(min-width: 1024px) 21rem, (min-width: 640px) 45vw, 100vw"
+                  class="w-full rounded-2xl" />
+                {p.caption && <figcaption class="mt-2 text-sm text-ink/60">{p.caption}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <nav class="mt-16 flex flex-wrap justify-between gap-4 border-t border-ink/10 pt-8 text-sm font-semibold" aria-label="Dokumentasi lain">
+        {newer ? <a href={`/dokumentasi/${newer.id}/`} class="text-accent hover:underline">← {newer.data.title}</a> : <span></span>}
+        {older && <a href={`/dokumentasi/${older.id}/`} class="text-accent hover:underline">{older.data.title} →</a>}
+      </nav>
+    </article>
+  </main>
+
+  <footer class="bg-night px-6 py-8 text-xs text-mist/70 sm:px-10 lg:px-16">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-6">
+      <p>© 2026 Kelompok KKM ORION · UIN Maulana Malik Ibrahim Malang</p>
+      <p class="hidden shrink-0 text-ice/80 md:block">{site.village}, {site.city}</p>
+    </div>
+  </footer>
+</Layout>
+
+<style>
+  .doc-body :global(p + p) { margin-top: 1.1em; }
+  .doc-body :global(h2) { margin-top: 2em; font-size: 1.5rem; font-weight: 600; color: var(--color-ink); }
+  .doc-body :global(ul) { margin-top: 1em; list-style: disc; padding-left: 1.25rem; }
+  .doc-body :global(a) { color: var(--color-accent); text-decoration: underline; }
+</style>
