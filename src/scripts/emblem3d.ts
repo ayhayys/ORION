@@ -109,6 +109,35 @@ export function mountEmblem(host: HTMLElement) {
     pointer.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointer.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
   });
+  // drag to turn the emblem around (mouse: both axes; finger: sideways only, so a vertical swipe
+  // still scrolls the page, see touch-action on #emblem-host). Let go and it keeps spinning a little,
+  // then settles back to face the front.
+  const spin = { y: 0, x: 0, vy: 0, dragging: false, px: 0, py: 0, touch: false, idle: 0 };
+  host.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    spin.dragging = true;
+    spin.touch = e.pointerType === "touch";
+    spin.px = e.clientX;
+    spin.py = e.clientY;
+    spin.vy = 0;
+    host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener("pointermove", (e) => {
+    if (!spin.dragging) return;
+    const dx = e.clientX - spin.px, dy = e.clientY - spin.py;
+    spin.px = e.clientX;
+    spin.py = e.clientY;
+    const k = 7 / host.clientWidth; // a drag across the whole panel ≈ one full turn
+    spin.y += dx * k;
+    spin.vy = dx * k;
+    if (!spin.touch) spin.x = THREE.MathUtils.clamp(spin.x + dy * k * 0.6, -0.7, 0.7);
+    spin.idle = 0;
+    if (reduced) requestAnimationFrame(frame);
+  });
+  const release = () => { spin.dragging = false; };
+  host.addEventListener("pointerup", release);
+  host.addEventListener("pointercancel", release);
+
   host.addEventListener("pointerenter", () => gsap.to(state, { hover: 1, duration: 1.2, ease: "expo.out" }));
   host.addEventListener("pointerleave", () => {
     pointer.tx = pointer.ty = 0;
@@ -138,14 +167,27 @@ export function mountEmblem(host: HTMLElement) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(host);
 
   function frame() {
-    clock.getDelta();
+    const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     pointer.x += (pointer.tx - pointer.x) * 0.06;
     pointer.y += (pointer.ty - pointer.y) * 0.06;
 
-    const sway = reduced ? 0 : Math.sin(t * 0.35) * 0.18;
-    rig.rotation.y += ((pointer.x * 0.45 + sway) - rig.rotation.y) * 0.08;
-    rig.rotation.x += ((pointer.y * 0.22) - rig.rotation.x) * 0.08;
+    // released: coast, then ease back to the nearest front-facing turn
+    if (!spin.dragging) {
+      spin.y += spin.vy;
+      spin.vy *= 0.94;
+      spin.idle += dt;
+      if (Math.abs(spin.vy) < 0.002 && spin.idle > 1.4) {
+        const front = Math.round(spin.y / (Math.PI * 2)) * Math.PI * 2;
+        spin.y += (front - spin.y) * 0.035;
+        spin.x += -spin.x * 0.05;
+      }
+    }
+    const follow = spin.dragging ? 0 : 1; // the hover tilt pauses while dragging
+    const sway = reduced ? 0 : Math.sin(t * 0.35) * 0.18 * follow;
+    const ease = spin.dragging || reduced ? 1 : 0.08;
+    rig.rotation.y += ((pointer.x * 0.45 * follow + sway + spin.y) - rig.rotation.y) * ease;
+    rig.rotation.x += ((pointer.y * 0.22 * follow + spin.x) - rig.rotation.x) * ease;
     rig.position.y = 0.35 + (reduced ? 0 : Math.sin(t * 0.8) * 0.035);
 
     // layers drift apart slightly on hover, and breathe softly

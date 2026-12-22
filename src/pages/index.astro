@@ -140,7 +140,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
       <!-- right: immersive 3D panel (phone: same colour as the text panel above, one seamless card) -->
       <div class="relative min-h-[560px] overflow-hidden bg-surface text-ink dark:bg-panel lg:min-h-0 lg:bg-night lg:text-ice lg:dark:bg-night">
         <div class="absolute inset-0 hidden lg:block bg-[radial-gradient(42%_40%_at_50%_40%,rgba(91,162,227,.42),transparent_72%),radial-gradient(70%_60%_at_50%_40%,rgba(164,200,224,.10),transparent_70%),radial-gradient(80%_50%_at_50%_100%,rgba(35,68,116,.55),transparent_70%)]"></div>
-        <div id="emblem-host" class="absolute inset-0 cursor-grab active:cursor-grabbing">
+        <div id="emblem-host" class="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing" title="Geser untuk memutar logo">
           <!-- fallback when WebGL is unavailable; hidden once the 3D scene starts -->
           <Image id="emblem-fallback" src={emblemImg} alt="Emblem ORION: phoenix berpena dengan tiga lingkaran" width={520}
             class="absolute left-1/2 top-[44%] w-[min(58%,420px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" loading="eager" />
