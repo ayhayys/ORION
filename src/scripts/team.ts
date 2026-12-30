@@ -3,8 +3,6 @@
 // floating decor and the photo; chips (desktop) and arrows (phone) switch the member.
 import gsap from "gsap";
 
-const AUTOPLAY_MS = 6500;
-
 export function initTeam(root: HTMLElement) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
@@ -91,25 +89,22 @@ export function initTeam(root: HTMLElement) {
   }
 
   // ---------- input ----------
-  let userTookOver = false;
-  const takeOver = () => { userTookOver = true; };
-  tabs.forEach((t, j) => t.addEventListener("click", () => { takeOver(); showDivision(j); }));
+  tabs.forEach((t, j) => t.addEventListener("click", () => { showDivision(j); }));
   root.querySelector('[role="tablist"]')!.addEventListener("keydown", (e) => {
     const k = (e as KeyboardEvent).key;
     if (k !== "ArrowRight" && k !== "ArrowLeft") return;
     e.preventDefault();
-    takeOver();
     showDivision(div + (k === "ArrowRight" ? 1 : -1), true);
   });
-  qa<HTMLButtonElement>("[data-member]").forEach((b) => b.addEventListener("click", () => { takeOver(); showMember(b.dataset.member!); }));
-  qa<HTMLButtonElement>("[data-step]").forEach((b) => b.addEventListener("click", () => { takeOver(); step(Number(b.dataset.step)); }));
+  qa<HTMLButtonElement>("[data-member]").forEach((b) => b.addEventListener("click", () => { showMember(b.dataset.member!); }));
+  qa<HTMLButtonElement>("[data-step]").forEach((b) => b.addEventListener("click", () => { step(Number(b.dataset.step)); }));
 
   // swipe on the photo (phones)
   let sx = 0;
   stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
   stage.addEventListener("touchend", (e) => {
     const dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 50) { takeOver(); step(dx < 0 ? 1 : -1); }
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
   });
 
   // floating decor drifts with the pointer (depth = how far)
@@ -125,15 +120,4 @@ export function initTeam(root: HTMLElement) {
     });
   }
 
-  // ---------- autoplay (desktop): only while visible, not hovered, and until the visitor takes over ----------
-  // phones stack text under the photo, so switching on its own would change what is being read
-  if (!reduced && matchMedia("(min-width: 1024px)").matches) {
-    let visible = false, hover = false;
-    new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0.5; }, { threshold: [0, 0.5, 1] }).observe(root);
-    root.addEventListener("pointerenter", () => { hover = true; });
-    root.addEventListener("pointerleave", () => { hover = false; });
-    setInterval(() => {
-      if (visible && !hover && !userTookOver && !document.hidden) showDivision(div + 1);
-    }, AUTOPLAY_MS);
-  }
 }
