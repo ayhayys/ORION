@@ -1,0 +1,45 @@
+---
+import { site } from "../../data/content";
+---
+
+<figure class="location-relief" data-location-relief>
+  <div class="location-relief-heading">
+    <p class="label">Bentang pengabdian</p>
+    <p class="display">{site.village}.</p>
+    <span>{site.city} · {site.days} hari</span>
+  </div>
+  <div class="location-relief-world" data-relief-world>
+    <div class="relief-fallback" data-relief-fallback aria-hidden="true"><span></span><span></span><span></span></div>
+  </div>
+  <figcaption class="location-relief-caption"><span>Ilustrasi lanskap lereng, bukan peta geografis.</span><span>{site.geo.dms}</span></figcaption>
+</figure>
+
+<script>
+  const relief = document.querySelector<HTMLElement>("[data-location-relief]");
+  if (relief) {
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    let near = false;
+    let started = false;
+    async function start() {
+      if (!near || !motion.matches || started) return;
+      started = true;
+      try {
+        const { mountRelief } = await import("../../scripts/location-relief");
+        if (!near || !motion.matches) {
+          started = false;
+          return;
+        }
+        mountRelief(relief!, motion);
+      } catch {
+        // The live map and the static relief remain available.
+      }
+      observer.disconnect();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      void start();
+    }, { rootMargin: "250px" });
+    observer.observe(relief);
+    motion.addEventListener("change", start);
+  }
+</script>

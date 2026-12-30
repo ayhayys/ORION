@@ -124,7 +124,17 @@ collections:
         required: false
         hint: Kosongkan untuk kegiatan di luar proker (penerjunan, perpisahan, dll).
       - { name: summary, label: Ringkasan, widget: text, required: false, hint: "1–2 kalimat; tampil saat foto disorot dan dibuka." }
-      - { name: cover, label: Foto sampul, widget: image, hint: "Foto pertama di tali. Paling pas rasio 4:3 (melebar)." }
+      - name: status
+        label: Status kegiatan
+        widget: select
+        default: rencana
+        options:
+          - { label: Rencana / konfirmasi, value: rencana }
+          - { label: Terlaksana, value: terlaksana }
+          - { label: Terdokumentasi, value: terdokumentasi }
+        hint: "Pilih Terdokumentasi setelah kegiatan terlaksana dan ada foto asli di sampul atau galeri."
+      - { name: cover, label: Foto sampul, widget: image, required: false, hint: "Paling pas rasio 4:3 (melebar)." }
+      - { name: coverIsDocumentary, label: Sampul adalah foto asli kegiatan, widget: boolean, default: false, required: false }
       - { name: coverAlt, label: Keterangan foto sampul, widget: string, required: false, hint: "Mis. “Warga dan mahasiswa memilah sampah di TPS”." }
       - name: photos
         label: Galeri foto

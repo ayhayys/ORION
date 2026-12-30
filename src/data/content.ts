@@ -84,8 +84,28 @@ export async function getDocs() {
   const programs = await getCollection("proker");
   return (await getCollection("dokumentasi", (e) => !e.data.draft))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-    .map((e) => ({ ...e, prokerName: programs.find((p) => p.id === e.data.proker)?.data.name }));
+    .map((entry) => {
+      const { cover, coverAlt, coverIsDocumentary, photos } = entry.data;
+      // Older entries can predate both status fields. Use their existing photo metadata once here.
+      const legacyCover = !!coverAlt?.trim() && !/coming\s*soon|segera\s*hadir|placeholder/i.test(coverAlt);
+      const hasDocumentaryCover = coverIsDocumentary ?? (entry.data.status === undefined && legacyCover);
+      const availablePhotos = cover && hasDocumentaryCover ? [{ image: cover, caption: coverAlt }, ...photos] : photos;
+      const requestedStatus = entry.data.status ?? (availablePhotos.length ? "terdokumentasi" : "rencana");
+      const status = requestedStatus === "terdokumentasi" && !availablePhotos.length ? "terlaksana" : requestedStatus;
+      return {
+        ...entry,
+        status,
+        documentaryPhotos: status === "terdokumentasi" ? availablePhotos : [],
+        prokerName: programs.find((p) => p.id === entry.data.proker)?.data.name,
+      };
+    });
 }
+
+export const documentationStatus = {
+  rencana: "Rencana / konfirmasi",
+  terlaksana: "Terlaksana · foto menyusul",
+  terdokumentasi: "Dokumentasi tersedia",
+} as const;
 
 export const formatDate = (d: Date) =>
   d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });

@@ -22,8 +22,6 @@ const { title, description } = Astro.props;
     <title>{title}</title>
     <slot name="head" />
     <script is:inline>
-      // hide reveal targets before first paint, only when animation will run
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
       // theme before first paint (no flash): saved choice, else the system setting
       try {
         var t = localStorage.getItem("theme");

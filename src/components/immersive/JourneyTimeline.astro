@@ -1,0 +1,42 @@
+---
+import { site, formatDate, documentationStatus, type getDocs } from "../../data/content";
+interface Props { docs: Awaited<ReturnType<typeof getDocs>> }
+const { docs } = Astro.props;
+const ordered = [...docs].sort((a,b) => a.data.date.getTime() - b.data.date.getTime());
+---
+<section id="timeline" class="journey-timeline" data-timeline aria-labelledby="timeline-title">
+  <div class="journey-section-inner timeline-grid">
+    <div class="timeline-intro">
+      <p class="label text-accent" data-reveal>Timeline kegiatan</p>
+      <h2 id="timeline-title" class="display journey-display" data-reveal>{site.days} hari, <em class="text-accent">satu perjalanan.</em></h2>
+      <p class="journey-intro mt-6 text-ink/70" data-reveal>{site.period}. Tanggal mengikuti entri dokumentasi dan dapat berubah sesuai kesepakatan dengan mitra.</p>
+      <p class="text-sm mt-5 text-ink/70">Status diperbarui saat kegiatan terlaksana dan foto asli tersedia.</p>
+    </div>
+    {ordered.length ? <ol class="timeline-list" data-timeline-list>
+      <li aria-hidden="true" class="timeline-track"><span data-timeline-fill></span></li>
+      {ordered.map((doc) => {
+        const documented = doc.status === "terdokumentasi";
+        return <li class="timeline-entry" data-doc-status={doc.status} data-reveal>
+          <span class:list={["timeline-node", documented && "is-documented"]} aria-hidden="true"></span>
+          <div class="timeline-date"><time datetime={doc.data.date.toISOString().slice(0,10)}>{formatDate(doc.data.date)}</time><span>{documentationStatus[doc.status]}</span></div>
+          <h3 class="display">{doc.data.title}</h3>
+          {doc.data.summary && <p>{doc.data.summary}</p>}
+          <a href={`/dokumentasi/${doc.id}/`} class="timeline-link">
+            {doc.status === "rencana" ? "Lihat rencana" : "Baca cerita kegiatan"} <span aria-hidden="true">↗</span>
+          </a>
+        </li>;
+      })}
+    </ol> : <p class="journey-intro">Jadwal kegiatan akan ditampilkan ketika data ditambahkan.</p>}
+  </div>
+</section>
+
+<script>
+  import gsap from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  const timeline = document.querySelector<HTMLElement>("[data-timeline-list]");
+  const fill = timeline?.querySelector("[data-timeline-fill]");
+  if (timeline && fill && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.fromTo(fill, { scaleY:0 }, { scaleY:1, ease:"none", scrollTrigger:{trigger:timeline,start:"top 65%",end:"bottom 65%",scrub:.55} });
+  }
+</script>

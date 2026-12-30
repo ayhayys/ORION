@@ -3,14 +3,21 @@
 // a twinkling starfield and the Orion constellation.
 import * as THREE from "three";
 import gsap from "gsap";
-import { buildEmblem, createRenderer, createStage, glowTexture, SKY } from "./emblem-parts";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { buildEmblem, createStage, glowTexture, SKY } from "./emblem-parts";
+import { createRenderer } from "./scene-renderer";
 
-export function mountEmblem(host: HTMLElement) {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function mountEmblem(host: HTMLElement, motion: MediaQueryList) {
   const renderer = createRenderer(host);
   if (!renderer) return null; // no WebGL: the static logo image stays visible
   const { scene, under } = createStage(renderer);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+  const departure = { progress: 0 };
+  const hero = host.closest("[data-hero]");
+  if (hero) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(departure, { progress: 1, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.65 } });
+  }
 
   // ---------- emblem ----------
   const rig = new THREE.Group();     // pointer tilt + float
@@ -114,7 +121,7 @@ export function mountEmblem(host: HTMLElement) {
   // then settles back to face the front.
   const spin = { y: 0, x: 0, vy: 0, dragging: false, px: 0, py: 0, touch: false, idle: 0 };
   host.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !host.hasAttribute("data-emblem-ready")) return;
     spin.dragging = true;
     spin.touch = e.pointerType === "touch";
     spin.px = e.clientX;
@@ -132,7 +139,6 @@ export function mountEmblem(host: HTMLElement) {
     spin.vy = dx * k;
     if (!spin.touch) spin.x = THREE.MathUtils.clamp(spin.x + dy * k * 0.6, -0.7, 0.7);
     spin.idle = 0;
-    if (reduced) requestAnimationFrame(frame);
   });
   const release = () => { spin.dragging = false; };
   host.addEventListener("pointerup", release);
@@ -146,29 +152,38 @@ export function mountEmblem(host: HTMLElement) {
 
   // ---------- intro: pieces assemble from the constellation ----------
   const light = { v: 0 };
-  if (reduced) {
-    light.v = 1;
-  } else {
-    meshes.forEach(({ mesh }, i) => {
-      const a = (i / meshes.length) * Math.PI * 2;
-      gsap.from(mesh.position, { x: Math.cos(a) * 2.2, y: Math.sin(a) * 1.6 + 0.6, z: mesh.position.z - 2.5,
-        duration: 2.2, delay: 0.15 + i * 0.09, ease: "expo.out" });
-      gsap.from(mesh.rotation, { x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 1.5,
-        duration: 2.4, delay: 0.15 + i * 0.09, ease: "expo.out" });
-      gsap.from(mesh.scale, { x: 0.4, y: 0.4, z: 0.4, duration: 2, delay: 0.15 + i * 0.09, ease: "expo.out" });
-    });
-    gsap.to(light, { v: 1, duration: 2.4, delay: 1.2, ease: "power2.out" });
-    gsap.from(rig.rotation, { y: -0.9, duration: 3, ease: "expo.out" });
-  }
+  meshes.forEach(({ mesh }, i) => {
+    const a = (i / meshes.length) * Math.PI * 2;
+    gsap.from(mesh.position, { x: Math.cos(a) * 2.2, y: Math.sin(a) * 1.6 + 0.6, z: mesh.position.z - 2.5,
+      duration: 2.2, delay: 0.15 + i * 0.09, ease: "expo.out" });
+    gsap.from(mesh.rotation, { x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 1.5,
+      duration: 2.4, delay: 0.15 + i * 0.09, ease: "expo.out" });
+    gsap.from(mesh.scale, { x: 0.4, y: 0.4, z: 0.4, duration: 2, delay: 0.15 + i * 0.09, ease: "expo.out" });
+  });
+  gsap.to(light, { v: 1, duration: 2.4, delay: 1.2, ease: "power2.out" });
+  gsap.from(rig.rotation, { y: -0.9, duration: 3, ease: "expo.out" });
 
-  // ---------- loop (paused while off-screen) ----------
-  const clock = new THREE.Clock();
-  let visible = true;
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(host);
+  let visible = false;
+  let previousTime = performance.now();
+  const hint = host.parentElement?.querySelector<HTMLElement>("[data-emblem-hint]");
+  const refresh = () => {
+    const active = motion.matches && !host.hasAttribute("data-webgl-lost");
+    host.toggleAttribute("data-emblem-ready", active);
+    renderer.domElement.hidden = !active;
+    if (hint) hint.hidden = !active;
+    if (!active) spin.dragging = false;
+    previousTime = performance.now();
+    renderer.setAnimationLoop(active && visible ? frame : null);
+  };
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refresh(); }).observe(host);
+  motion.addEventListener("change", refresh);
+  renderer.domElement.addEventListener("webglcontextlost", refresh);
+  renderer.domElement.addEventListener("webglcontextrestored", refresh);
 
-  function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
+  function frame(time: number) {
+    const dt = Math.max(0, Math.min((time - previousTime) / 1000, .05));
+    previousTime = time;
+    const t = time / 1000;
     pointer.x += (pointer.tx - pointer.x) * 0.06;
     pointer.y += (pointer.ty - pointer.y) * 0.06;
 
@@ -184,32 +199,28 @@ export function mountEmblem(host: HTMLElement) {
       }
     }
     const follow = spin.dragging ? 0 : 1; // the hover tilt pauses while dragging
-    const sway = reduced ? 0 : Math.sin(t * 0.35) * 0.18 * follow;
-    const ease = spin.dragging || reduced ? 1 : 0.08;
-    rig.rotation.y += ((pointer.x * 0.45 * follow + sway + spin.y) - rig.rotation.y) * ease;
-    rig.rotation.x += ((pointer.y * 0.22 * follow + spin.x) - rig.rotation.x) * ease;
-    rig.position.y = 0.35 + (reduced ? 0 : Math.sin(t * 0.8) * 0.035);
+    const sway = Math.sin(t * 0.35) * 0.18 * follow;
+    const ease = spin.dragging ? 1 : 0.08;
+    const travel = departure.progress;
+    rig.rotation.y += ((pointer.x * 0.45 * follow + sway + spin.y + travel * 0.65) - rig.rotation.y) * ease;
+    rig.rotation.x += ((pointer.y * 0.22 * follow + spin.x - travel * 0.14) - rig.rotation.x) * ease;
+    rig.position.y = 0.35 + travel * 0.38 + Math.sin(t * 0.8) * 0.035;
+    rig.scale.setScalar(1 + travel * 0.28);
 
     // layers drift apart slightly on hover, and breathe softly
-    state.spread = state.hover * 0.55 + (reduced ? 0 : (Math.sin(t * 0.9) * 0.5 + 0.5) * 0.08);
+    state.spread = state.hover * 0.55 + (Math.sin(t * 0.9) * 0.5 + 0.5) * 0.08;
     meshes.forEach(({ mesh, z, spread }) => {
       if (!gsap.isTweening(mesh.position)) mesh.position.z = z + spread * state.spread;
     });
 
     starMat.uniforms.uTime.value = t;
     lineMat.opacity = 0.14 * light.v;
-    cGroup.rotation.z = reduced ? 0 : Math.sin(t * 0.05) * 0.03;
+    cGroup.rotation.z = Math.sin(t * 0.05) * 0.03;
     under.intensity = 6 * light.v;
 
     renderer.render(scene, camera);
   }
 
-  if (reduced) {
-    // static render once textures are in
-    THREE.DefaultLoadingManager.onLoad = () => frame();
-    frame();
-  } else {
-    renderer.setAnimationLoop(() => { if (visible) frame(); });
-  }
+  refresh();
   return renderer;
 }

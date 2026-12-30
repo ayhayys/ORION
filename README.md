@@ -6,10 +6,52 @@ Stack: Astro + Tailwind CSS + GSAP + Three.js.
 ## Menjalankan
 
 ```sh
-npm install
-npm run dev      # http://localhost:4321
-npm run build    # hasil statis di dist/
+npm ci
+npm run dev -- --background    # http://localhost:4321
+npm run check:source            # verifikasi referensi konten dan aset sebelum build
+npm run build                  # hasil statis di dist/
+npm run check:immersive         # verifikasi HTML hasil build
 ```
+
+## Review immersive web (branch immersive-web)
+
+Buka halaman utama `/`, bukan halaman presentasi terpisah. Navigasi menuju seluruh
+bagian: tentang, filosofi, lokasi, anggota, program, timeline, dokumentasi, capaian,
+penutup, dan komentar.
+
+Jika menjalankan Node di WSL dengan project di `/mnt/c/`, Vite mungkin tidak
+mendeteksi perubahan yang ditulis dari Windows. Polling sekarang aktif otomatis
+untuk project pada drive yang di-mount oleh WSL (atur `ORION_POLL=0` untuk menonaktifkannya).
+Hentikan server lama ketika mengganti branch atau meninjau perubahan besar:
+
+```sh
+cd /mnt/c/Users/dian/Documents/KKM/ORION
+git switch immersive-web
+npm run astro -- dev stop
+npm run dev -- --background
+npm run check:immersive -- http://localhost:4321/
+```
+
+Untuk review produksi yang bebas dari cache dev server, gunakan port berbeda:
+
+```sh
+npm run build
+npm run check:immersive
+npm run preview -- --port 4322
+# Buka http://localhost:4322/ dan refresh halaman.
+```
+
+Preview Astro hanya menyajikan situs statis. Pengiriman komentar harus diuji
+dengan Worker Cloudflare lokal (`npx wrangler dev --local`) atau di situs yang sudah deploy.
+
+Periksa desktop dan HP, navigasi menu, pilihan anggota, tautan setiap proker, peta,
+serta tampilan tanpa WebGL atau dengan reduced motion. Scroll tetap native;
+GSAP menghaluskan kamera/objek mengikuti scroll, bukan mengambil alih input.
+
+Relief dan model 3D program berupa ilustrasi, bukan peta atau bukti dokumentasi.
+Entri yang masih memakai sampul Coming Soon ditandai rencana/konfirmasi.
+Tambahkan foto asli via CMS setelah kegiatan berlangsung. Jumlah program dan
+anggota berasal dari konten, bukan angka dampak yang dikarang.
 
 ## Struktur penting
 
@@ -24,6 +66,10 @@ npm run build    # hasil statis di dist/
 | `src/styles/global.css` | Palet ORION dan font |
 | `src/scripts/emblem3d.ts` | Emblem 3D (Three.js) |
 | `src/scripts/motion.ts` | Animasi GSAP |
+| `src/components/immersive/`, `src/styles/immersive.css` | Halaman scrollytelling, layout, dan fallback |
+| `src/scripts/program-world.ts`, `src/scripts/location-relief.ts` | Ilustrasi objek program dan relief 3D |
+| `scripts/check-immersive.mjs` | Smoke test HTML hasil build atau dev server |
+| `scripts/check-source.mjs` | Pemeriksaan awal referensi konten dan aset tanpa menjalankan dev server |
 | `src/data/emblem.json`, `public/emblem/` | Bentuk dan tekstur potongan logo (dibuat otomatis) |
 | `scripts/trace-logo.py` | Mengubah potongan logo PNG menjadi data 3D |
 
@@ -55,8 +101,8 @@ Menu di admin panel:
 
 | Menu | Isi | File |
 |---|---|---|
-| Pemaparan Proker | Kartu bertumpuk: nama, kategori, subjudul, tagline, penjelasan, mitra, sasaran, lokasi, rangkaian kegiatan, dampak, foto latar | `src/content/pemaparan/` |
-| Program Kerja | Kartu ringkas di grid (juga pilihan proker di Dokumentasi) | `src/content/proker/` |
+| Pemaparan Proker | Bab scrollytelling: nama, kategori, subjudul, tagline, penjelasan, mitra, sasaran, lokasi, rangkaian kegiatan, dampak, foto latar | `src/content/pemaparan/` |
+| Program Kerja | Daftar program ringkas (juga pilihan proker di Dokumentasi) | `src/content/proker/` |
 | Dokumentasi | Foto di tali jemuran (sampul + galeri), keterangan, ringkasan, tanggal, cerita | `src/content/dokumentasi/`, foto di `src/assets/dokumentasi/` |
 | Teks Judul Halaman | Label, judul, deskripsi, tombol tiap bagian di atas | `src/content/halaman/` |
 | Anggota, Divisi, Info Situs | Carousel anggota, lokasi, periode, DPL | `src/content/anggota/`, `divisi/`, `site.json` |

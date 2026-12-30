@@ -1,26 +1,31 @@
 ---
 import { Image, getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
-import { acronym, nav, anatomy } from "../data/site";
+import Hero from "../components/immersive/Hero.astro";
+import LocationRelief from "../components/immersive/LocationRelief.astro";
+import ProgramJourney from "../components/immersive/ProgramJourney.astro";
+import JourneyTimeline from "../components/immersive/JourneyTimeline.astro";
+import JourneyClosing from "../components/immersive/JourneyClosing.astro";
+import "../styles/immersive.css";
+import { acronym, navigationFor, anatomy } from "../data/site";
 import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate } from "../data/content";
 import wordmarkNavy from "../assets/wordmark-navy.png";
 import wordmarkWhite from "../assets/wordmark-white.png";
 import emblemImg from "../assets/emblem.png";
 import logoUin from "../assets/logo-uin.png";
 
-// Orion figure for the hero line art (viewBox 0 0 600 800)
-const stars = [
-  [150, 150], [470, 190], [255, 430], [305, 415], [355, 400], [180, 680], [480, 650],
-];
 const programs = await getPrograms();
 const pemaparan = await getPemaparan();
+const nav = navigationFor(pemaparan.length > 0);
 const T = pageText;
 const divisions = await getDivisions();
 const docs = await getDocs();
+const documented = docs.filter(doc => doc.status === "terdokumentasi");
+const primaryNav = nav.filter(n => ["#tentang", "#lokasi", "#anggota", "#proker", "#timeline", "#dokumentasi"].includes(n.href));
 // clothesline gallery: every documentation photo (cover first), oldest entry nearest, like a journal
 const GALLERY_MAX = 24;
 const gallery = await Promise.all(
-  [...docs].reverse().flatMap((d) => [{ image: d.data.cover, caption: d.data.coverAlt }, ...d.data.photos].map((p) => ({ ...p, doc: d })))
+  [...documented].reverse().flatMap((doc) => doc.documentaryPhotos.map((photo) => ({ ...photo, doc })))
     .slice(0, GALLERY_MAX)
     .map(async ({ image, caption, doc }) => ({
       image,
@@ -63,9 +68,7 @@ const DECOR: [number, number, number, number, string][] = [
   [8, 18, 44, 1.6, "icon"], [84, 26, 22, 1.1, "circle"], [76, 62, 54, 2.1, "icon"], [14, 70, 16, 0.8, "circle"],
   [88, 10, 10, 0.6, "star"], [4, 44, 8, 0.5, "star"], [62, 8, 12, 0.9, "star"], [30, 88, 26, 1.3, "belt"],
 ];
- // intro, take apart, 5 pieces, together (keep in sync with anatomy3d.ts)
 
-const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [1, 3], [5, 6]];
 ---
 
 <Layout
@@ -75,6 +78,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
   <!-- ============ NAVBAR ============
        docked: sits on the Home hero, plain and transparent, scrolls away with it
        floating: after Home, drops in as a fixed glass pill (styles in global.css) -->
+  <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
   <header class="site-header" data-state="docked">
     <nav aria-label="Navigasi utama" class="site-nav">
       <a href="#beranda" class="nav-brand block shrink-0" aria-label="ORION, ke beranda">
@@ -82,7 +86,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
         <Image src={wordmarkWhite} alt="ORION" width={180} class="hidden h-auto w-[96px] sm:w-[104px] dark:block" loading="eager" />
       </a>
       <ul class="nav-links hidden items-center gap-1 text-[0.84rem] font-medium md:flex">
-        {nav.map((n) => <li><a data-nav href={n.href} class="nav-link">{n.label}</a></li>)}
+        {primaryNav.map((n) => <li><a data-nav href={n.href} class="nav-link">{n.label}</a></li>)}
       </ul>
       <div class="nav-actions flex items-center gap-1.5">
         <button type="button" data-theme-toggle aria-pressed="false" aria-label="Ganti ke tema gelap" class="theme-btn">
@@ -95,84 +99,19 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
           <summary class="label cursor-pointer list-none rounded-full bg-ink px-4 py-2.5 text-surface">Menu</summary>
           <!-- inside the blurred pill a second backdrop-filter cannot blur the page, so the menu is solid -->
           <ul class="absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-3xl border border-ink/10 bg-panel p-2 text-sm font-medium text-ink shadow-xl">
-            {nav.map((n) => <li><a class="block rounded-2xl px-4 py-3 hover:bg-surface" href={n.href}>{n.label}</a></li>)}
+            {nav.map((n) => <li><a data-nav class="block rounded-2xl px-4 py-3 hover:bg-surface" href={n.href}>{n.label}</a></li>)}
           </ul>
         </details>
       </div>
     </nav>
   </header>
 
-  <!-- ============ HERO ============ -->
-  <section id="beranda" data-hero class="p-2.5 sm:p-4 lg:h-svh lg:min-h-[680px]">
-    <div class="grid h-full overflow-hidden rounded-[22px] bg-panel shadow-[0_1px_0_rgba(17,39,74,.06),0_30px_80px_-40px_rgba(8,24,54,.35)] ring-1 ring-ink/10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:rounded-[28px]">
-
-      <!-- left: editorial panel -->
-      <div class="relative flex min-h-[640px] flex-col overflow-hidden bg-surface px-6 pb-7 dark:bg-panel pt-24 sm:px-10 lg:min-h-0 lg:px-12 lg:pb-10">
-        <svg data-lineart class="pointer-events-none absolute -right-52 top-24 h-[105%] w-auto text-ink/[.07]" viewBox="0 0 600 800" fill="none" aria-hidden="true">
-          <g stroke="currentColor" stroke-width="1">
-            {links.map(([a, b]) => <line x1={stars[a][0]} y1={stars[a][1]} x2={stars[b][0]} y2={stars[b][1]} />)}
-            <circle cx="305" cy="415" r="250" />
-            <circle cx="305" cy="415" r="170" stroke-dasharray="2 7" />
-          </g>
-          <g fill="currentColor" class="text-accent/20">
-            {stars.map(([x, y], i) => <circle cx={x} cy={y} r={i >= 2 && i <= 4 ? 4 : 5.5} />)}
-          </g>
-        </svg>
-
-
-        <div class="relative z-10 mt-auto max-w-[34rem] pt-16 lg:pt-24">
-          <p data-reveal class="label mb-6 flex items-center gap-3 text-accent">
-            <span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>
-            {site.program} · {site.village}
-          </p>
-          <h1 class="display text-[clamp(2.9rem,6.2vw,5.6rem)] text-ink">
-            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block">Rasi kecil,</span></span>
-            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block">arah yang</span></span>
-            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block italic text-accent">nyata.</span></span>
-          </h1>
-          <p data-reveal class="mt-7 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink/75">
-            ORION adalah kelompok KKM UIN Malang yang mengabdi di {site.village}, {site.city}.
-            Seperti rasi Orion yang menuntun arah, kami hadir membawa gagasan dan aksi kecil yang berdampak nyata.
-          </p>
-          <div data-reveal class="mt-9 flex flex-wrap items-center gap-3">
-            <a href="#proker" class="group inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-surface transition hover:bg-accent">
-              Lihat program kerja
-              <span class="transition group-hover:translate-x-1" aria-hidden="true">→</span>
-            </a>
-            <a href="#tentang" class="rounded-full px-5 py-3.5 text-sm font-semibold text-ink underline decoration-ink/25 underline-offset-[6px] transition hover:decoration-ink">
-              Kenali ORION
-            </a>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- right: immersive 3D panel (phone: same colour as the text panel above, one seamless card) -->
-      <div class="relative min-h-[560px] overflow-hidden bg-surface text-ink dark:bg-panel lg:min-h-0 lg:bg-night lg:text-ice lg:dark:bg-night">
-        <div class="absolute inset-0 hidden lg:block bg-[radial-gradient(42%_40%_at_50%_40%,rgba(91,162,227,.42),transparent_72%),radial-gradient(70%_60%_at_50%_40%,rgba(164,200,224,.10),transparent_70%),radial-gradient(80%_50%_at_50%_100%,rgba(35,68,116,.55),transparent_70%)]"></div>
-        <div id="emblem-host" class="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing" title="Geser untuk memutar logo">
-          <!-- fallback when WebGL is unavailable; hidden once the 3D scene starts -->
-          <Image id="emblem-fallback" src={emblemImg} alt="Emblem ORION: phoenix berpena dengan tiga lingkaran" width={520}
-            class="absolute left-1/2 top-[44%] w-[min(58%,420px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" loading="eager" />
-        </div>
-
-        <!-- bottom bar: key facts (phone: centred under the emblem; desktop: left of the button) + Bedah filosofi -->
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-end lg:gap-8">
-          <dl data-reveal class="mx-auto grid w-[min(86%,26rem)] grid-cols-3 gap-4 border-t border-ink/10 pt-4 text-center text-ink lg:mx-0 lg:w-auto lg:gap-8 lg:border-0 lg:pt-0 lg:text-left lg:text-ice">
-            <div><dt class="label text-ink/55 lg:text-mist/70">Durasi</dt><dd class="mt-1 whitespace-nowrap text-sm font-semibold">{site.days} hari</dd></div>
-            <div><dt class="label text-ink/55 lg:text-mist/70">Program</dt><dd class="mt-1 whitespace-nowrap text-sm font-semibold">{programs.length} proker</dd></div>
-            <div><dt class="label text-ink/55 lg:text-mist/70">Lokasi</dt><dd class="mt-1 text-sm font-semibold lg:whitespace-nowrap">Oro Oro Ombo</dd></div>
-          </dl>
-          <a href="#filosofi" class="group pointer-events-auto shrink-0 self-end rounded-md border border-ink/15 bg-panel px-4 py-3 text-[0.78rem] font-semibold text-ink backdrop-blur transition hover:border-ink/40 lg:self-auto lg:border-mist/35 lg:bg-night/40 lg:text-ice lg:hover:border-sky lg:hover:bg-flame/40">
-            Bedah filosofi <span class="inline-block transition group-hover:translate-x-1" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <div class="journey-progress" aria-hidden="true"><span data-journey-progress></span></div>
+  <main id="konten-utama" tabindex="-1">
+  <Hero programCount={programs.length} memberCount={totalMembers} />
 
   <!-- ============ TENTANG ============ -->
-  <section id="tentang" class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
+  <section id="tentang" class="journey-about px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
     <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-24">
       <div class="lg:sticky lg:top-24 lg:self-start">
         <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Tentang ORION</p>
@@ -199,67 +138,58 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
     </div>
   </section>
 
-  <!-- ============ FILOSOFI: bedah logo (sticky, driven by scroll) ============ -->
-  <section id="filosofi" data-anatomy class="anatomy relative bg-night text-ice" aria-label="Bedah logo ORION">
-    <div class="anatomy-stage">
-      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_45%_at_32%_50%,rgba(91,162,227,.22),transparent_72%),radial-gradient(80%_60%_at_30%_110%,rgba(35,68,116,.6),transparent_70%)]"></div>
+  <section id="filosofi" data-anatomy class="anatomy bg-night text-ice" aria-labelledby="filosofi-title">
+    <div class="anatomy-layout">
+      <div class="anatomy-heading">
+        <p class="label flex items-center gap-3 text-sky"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Bedah logo</p>
+        <h2 id="filosofi-title" class="display journey-display mt-4">Setiap bagian <span class="italic text-sky">punya arti.</span></h2>
+      </div>
 
-      <div class="relative grid h-full grid-rows-[minmax(0,1.15fr)_auto] gap-2 px-5 pb-6 pt-24 sm:px-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-10 lg:px-16 lg:pb-12 lg:pt-28">
-        <!-- 3D + labels -->
-        <div class="relative min-h-0">
-          <div data-anatomy-canvas class="absolute inset-0">
-            <Image data-anatomy-fallback src={emblemImg} alt="" width={520}
-              class="absolute left-1/2 top-1/2 w-[min(60%,380px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" />
-          </div>
-          <div class="pointer-events-none absolute inset-0">
-            {anatomy.map((a) => (
-              <button type="button" data-label={a.piece} class="anatomy-label" aria-label={`Lihat ${a.name}`} style="opacity:0">
-                <span class="anatomy-dot" aria-hidden="true"></span>
-                <span class="anatomy-pill"><span class="text-mist/70">{a.no}</span> {a.name}</span>
-              </button>
-            ))}
-          </div>
+      <div class="anatomy-visual">
+        <div data-anatomy-canvas class="absolute inset-0">
+          <Image data-anatomy-fallback src={emblemImg} alt="Emblem ORION utuh" width={520}
+            class="absolute left-1/2 top-1/2 w-[min(64%,360px)] -translate-x-1/2 -translate-y-1/2" />
         </div>
+        <div class="pointer-events-none absolute inset-0">
+          {anatomy.map((a) => (
+            <button type="button" data-label={a.piece} class="anatomy-label" aria-label={`Lihat ${a.name}`} tabindex="-1" inert>
+              <span class="anatomy-dot" aria-hidden="true"></span>
+              <span class="anatomy-pill"><span class="text-mist/70">{a.no}</span> {a.name}</span>
+            </button>
+          ))}
+        </div>
+        <ol class="anatomy-ticks" aria-hidden="true">
+          {Array.from({ length: anatomySteps }).map(() => <li data-tick class="anatomy-tick"></li>)}
+        </ol>
+      </div>
 
-        <!-- story panel -->
-        <div class="flex min-h-0 flex-col justify-center lg:pb-6">
-          <div class="mb-6 flex items-center justify-between gap-6">
-            <p class="label flex items-center gap-3 text-sky"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Bedah logo</p>
-            <ol class="flex w-36 gap-1.5" aria-hidden="true">
-              {Array.from({ length: anatomySteps }).map(() => <li data-tick class="anatomy-tick"></li>)}
-            </ol>
-          </div>
-          <div class="anatomy-steps">
-            <article data-step class="anatomy-step" data-active>
-              <h2 class="display text-[clamp(2rem,4vw,3.4rem)]">Setiap bagian <span class="italic text-sky">punya arti.</span></h2>
-              <p class="mt-5 max-w-md leading-relaxed text-mist/85">Logo ORION menggambarkan phoenix dengan pena di jantungnya. Gulir untuk membedahnya satu per satu.</p>
-              <p class="label mt-8 text-mist/60">Gulir ke bawah ↓</p>
-            </article>
-            <article data-step class="anatomy-step">
-              <h2 class="display text-[clamp(2rem,4vw,3.4rem)]">Lima bagian, <span class="italic text-sky">satu kesatuan.</span></h2>
-              <p class="mt-5 max-w-md leading-relaxed text-mist/85">Emblem tersusun dari lima elemen yang ditumpuk berlapis. Tiap lapisan membawa satu nilai ORION. Klik label untuk melompat ke bagiannya.</p>
-            </article>
-            {anatomy.map((a) => (
-              <article data-step class="anatomy-step">
-                <p class="label text-mist/60">{a.no} / 05</p>
-                <h2 class="display mt-3 text-[clamp(2rem,4vw,3.4rem)]">{a.name}</h2>
-                <p class="mt-3 inline-block rounded-full border border-sky/40 px-3 py-1 text-xs font-semibold text-sky">{a.value}</p>
-                <p class="mt-5 max-w-md leading-relaxed text-mist/90">{a.text}</p>
-                <div class="mt-6 flex items-center gap-2" aria-label="Warna">
-                  {a.colors.map((c) => <span class="size-5 rounded-full ring-1 ring-white/20" style={`background:${c}`} title={c}></span>)}
-                  <span class="ml-2 font-mono text-[0.7rem] text-mist/60">{a.colors.join(" → ")}</span>
-                </div>
-              </article>
-            ))}
-            <article data-step class="anatomy-step">
-              <h2 class="display text-[clamp(2rem,4vw,3.4rem)]">Phoenix <span class="italic text-sky">berpena.</span></h2>
-              <p class="mt-5 max-w-md leading-relaxed text-mist/85">Api optimis menjaga gagasan inovatif, tiga lingkaran menandai Oro-Oro Ombo, dan sayap yang luas membawa ilmu itu turun menjadi aksi nyata.</p>
-              <a href="#lokasi" class="mt-8 inline-flex items-center gap-3 rounded-full bg-ice px-6 py-3.5 text-sm font-semibold text-night transition hover:bg-mist">
-                Lokasi & pembimbing <span aria-hidden="true">↓</span>
-              </a>
-            </article>
-          </div>
+      <div class="anatomy-steps">
+        <div data-step class="anatomy-step">
+          <p class="max-w-md leading-relaxed text-mist/85">Logo ORION menggambarkan phoenix dengan pena di jantungnya.</p>
         </div>
+        <article data-step class="anatomy-step">
+          <h3 class="display text-[clamp(1.65rem,3vw,2.65rem)]">Lima bagian, <span class="italic text-sky">satu kesatuan.</span></h3>
+          <p class="mt-3 max-w-md leading-relaxed text-mist/85">Emblem tersusun dari lima elemen yang ditumpuk berlapis. Tiap lapisan membawa satu nilai ORION.</p>
+        </article>
+        {anatomy.map((a) => (
+          <article data-step={a.piece} class="anatomy-step" tabindex="-1">
+            <p class="label text-mist/60">{a.no} / 05</p>
+            <h3 class="display mt-2 text-[clamp(1.65rem,3vw,2.65rem)]">{a.name}</h3>
+            <p class="mt-2 text-sm font-semibold text-sky">{a.value}</p>
+            <p class="mt-3 max-w-md leading-relaxed text-mist/90">{a.text}</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Warna">
+              {a.colors.map((c) => <span class="size-4 shrink-0 rounded-full ring-1 ring-white/20" style={`background:${c}`} title={c}></span>)}
+              <span class="font-mono text-[0.7rem] text-mist/70 [overflow-wrap:anywhere]">{a.colors.join(" → ")}</span>
+            </div>
+          </article>
+        ))}
+        <article data-step class="anatomy-step">
+          <h3 class="display text-[clamp(1.65rem,3vw,2.65rem)]">Phoenix <span class="italic text-sky">berpena.</span></h3>
+          <p class="mt-3 max-w-md leading-relaxed text-mist/85">Api optimis menjaga gagasan inovatif, tiga lingkaran menandai Oro-Oro Ombo, dan sayap yang luas membawa ilmu itu turun menjadi aksi nyata.</p>
+          <a href="#lokasi" class="mt-6 inline-flex items-center gap-3 rounded-full bg-ice px-6 py-3.5 text-sm font-semibold text-night transition hover:bg-mist">
+            Lokasi & pembimbing <span aria-hidden="true">↓</span>
+          </a>
+        </article>
       </div>
     </div>
   </section>
@@ -292,6 +222,8 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
         </div>
       </div>
 
+      <LocationRelief />
+
       <!-- map -->
       <div class="mt-24 lg:mt-32">
         <div class="flex flex-wrap items-end justify-between gap-6">
@@ -317,7 +249,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
             title={`Peta lokasi KKM: ${site.address}`}
             src={`https://maps.google.com/maps?q=${site.geo.lat},${site.geo.lng}&t=k&z=16&hl=id&output=embed`}
             class="absolute inset-0 h-full w-full border-0"
-            loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            loading="lazy" tabindex="-1" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
           <!-- locked by default so scrolling the page never gets caught by the map -->
           <div data-map-shield class="absolute inset-0"></div>
           <button type="button" data-map-lock aria-pressed="true"
@@ -353,7 +285,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
   <!-- ============ ANGGOTA: per divisi, swaps in place (photo, title, colour, floating decor) ============
        desktop: division + division logos left | photo | motto + members right
        phone:   photo, name + role with arrows, division logos, motto -->
-  <section id="anggota" data-team class="team relative overflow-clip text-ice" aria-roledescription="carousel" aria-label="Anggota ORION per divisi"
+  {divisions.length ? <section id="anggota" data-team class="team relative overflow-clip text-ice" aria-roledescription="carousel" aria-label="Anggota ORION per divisi"
     style={`--team-bg:${divisions[0].bg};--team-glow:${divisions[0].glow}`}>
     <div class="team-bg" aria-hidden="true"></div>
 
@@ -418,7 +350,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
         </div>
         {divisions.flatMap((d, i) => d.members.map((m, j) => (
           <Image data-team-item data-photo={m.slug} src={m.photo} alt={`${m.name}, ${m.role}`} widths={[360, 560, 760]} sizes="(min-width: 1024px) 34vw, 80vw"
-            class="team-photo" style={`height:${photoHeight(m.photo)}`} loading={i === 0 ? "eager" : "lazy"} data-active={i === 0 && j === 0 ? "" : undefined} />
+            class="team-photo" style={`height:${photoHeight(m.photo)}`} loading="lazy" data-active={i === 0 && j === 0 ? "" : undefined} />
         )))}
       </div>
 
@@ -485,110 +417,11 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
         </div>
       </div>
     </div>
-  </section>
+  </section> : <section id="anggota" class="px-6 py-24 bg-night text-ice sm:px-10 lg:px-16"><h2 class="display journey-display">Anggota ORION</h2><p class="mt-5 text-mist">Profil anggota akan ditampilkan setelah data ditambahkan.</p></section>}
 
-  <!-- ============ PEMAPARAN PROKER ============ -->
-  <!-- stacking cards: every card sticks and the next slides up over it; a card taller than the
-       screen sticks once its bottom is in view (scripts/stack.ts sets each card's sticky top) -->
-  <section id="pemaparan" data-stack class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
-    <div class="mx-auto max-w-6xl">
-      <div class="flex flex-wrap items-end justify-between gap-8">
-        <div>
-          <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.pemaparan.label}</p>
-          <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">{T.pemaparan.title} <span class="italic text-accent">{T.pemaparan.titleAccent}</span></h2>
-        </div>
-        <p data-reveal class="max-w-sm leading-relaxed text-ink/65">{T.pemaparan.desc}</p>
-      </div>
+  <ProgramJourney programs={programs} details={pemaparan} />
 
-      <ol data-stack-list class="stack mt-16">
-        {pemaparan.map((p) => (
-          <li class="stack-card">
-            <article class="stack-inner" aria-labelledby={`pp-${p.id}`}>
-              <div class="stack-side">
-                {p.image && (
-                  <Image src={p.image} alt="" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 40vw, 100vw"
-                    class="absolute inset-0 size-full object-cover opacity-45" />
-                )}
-                <span class="stack-ghost" aria-hidden="true">{p.no}</span>
-                <div class="relative">
-                  <p class="label flex items-center gap-3 text-mist/80"><span>{p.no} / {String(pemaparan.length).padStart(2, "0")}</span><span class="rounded-full border border-mist/30 px-3 py-1 text-[0.62rem]">{p.tag}</span></p>
-                </div>
-                <div class="relative mt-auto pt-10">
-                  <h3 id={`pp-${p.id}`} class="display text-[clamp(2.2rem,3.6vw,3.3rem)] leading-[1.02] text-ice">{p.name}</h3>
-                  {p.subtitle && <p class="mt-2 text-lg italic text-sky">{p.subtitle}</p>}
-                  <p class="mt-4 max-w-sm text-sm text-mist/80">{p.tagline}</p>
-                </div>
-              </div>
-              <div class="stack-body">
-                <p class="text-[1.02rem] leading-relaxed text-ice/90">{p.about ?? p.tagline}</p>
-                {(p.partner || p.audience || p.place) && (
-                  <dl class="mt-7 grid gap-x-6 gap-y-4 border-y border-white/10 py-5 sm:grid-cols-3">
-                    {p.partner && <div><dt class="label text-[0.62rem] text-mist/60">Mitra</dt><dd class="mt-1 text-sm text-ice">{p.partner}</dd></div>}
-                    {p.audience && <div><dt class="label text-[0.62rem] text-mist/60">Sasaran</dt><dd class="mt-1 text-sm text-ice">{p.audience}</dd></div>}
-                    {p.place && <div><dt class="label text-[0.62rem] text-mist/60">Lokasi</dt><dd class="mt-1 text-sm text-ice">{p.place}</dd></div>}
-                  </dl>
-                )}
-                {p.activities.length > 0 && (
-                  <>
-                    <p class="label mt-7 text-[0.62rem] text-mist/60">Rangkaian kegiatan</p>
-                    <ol class="mt-3 space-y-2.5">
-                      {p.activities.map((a, j) => (
-                        <li class="flex gap-3 text-sm leading-relaxed text-mist/90">
-                          <span class="mt-0.5 font-mono text-xs text-sky">{String(j + 1).padStart(2, "0")}</span><span>{a}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </>
-                )}
-                {p.impact && (
-                  <p class="mt-auto rounded-2xl bg-white/[0.06] p-4 text-sm leading-relaxed text-ice/90 lg:mt-7">
-                    <span class="label mr-2 text-[0.62rem] text-sky">Dampak</span>{p.impact}
-                  </p>
-                )}
-              </div>
-            </article>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
-
-  <!-- ============ PROKER ============ -->
-  <section id="proker" class="bg-night px-6 dark:bg-[#0b1d40] py-24 text-ice sm:px-10 lg:px-16 lg:py-36">
-    <div class="mx-auto max-w-6xl">
-      <div class="flex flex-wrap items-end justify-between gap-8">
-        <div>
-          <p data-reveal class="label flex items-center gap-3 text-sky"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.proker.label}</p>
-          <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)]">{T.proker.title} <span class="italic text-sky">{T.proker.titleAccent}</span></h2>
-        </div>
-        <p data-reveal class="max-w-sm leading-relaxed text-mist/85">{T.proker.desc}</p>
-      </div>
-
-      <ul class="mt-16 grid gap-px overflow-hidden rounded-3xl bg-ice/10 sm:grid-cols-2 lg:grid-cols-3">
-        {programs.map((p, i) => (
-          <li data-reveal data-delay={(i % 3) * 0.07} class="group relative flex min-h-[19rem] flex-col bg-night p-8 dark:bg-[#0b1d40] transition-colors duration-500 hover:bg-[#0d2247]">
-            <div class="flex items-center justify-between">
-              <span class="label text-mist/60">{p.no}</span>
-              <span class="label rounded-full border border-mist/25 px-3 py-1 text-[0.62rem] text-mist/85">{p.tag}</span>
-            </div>
-            <h3 class="display mt-auto pt-10 text-[2rem] text-ice">{p.name}</h3>
-            <p class="mt-2 text-sm italic text-sky">{p.tagline}</p>
-            <p class="mt-4 text-[0.92rem] leading-relaxed text-mist/80">{p.text}</p>
-            <span class="absolute inset-x-8 bottom-0 h-px origin-left scale-x-0 bg-sky transition-transform duration-700 ease-out group-hover:scale-x-100" aria-hidden="true"></span>
-          </li>
-        ))}
-        <li data-reveal class="relative flex min-h-[19rem] flex-col justify-between bg-flame p-8 sm:col-span-2 lg:col-span-2">
-          <span class="belt text-mist" aria-hidden="true"><i></i><i></i><i></i></span>
-          <div>
-            <p class="display text-[2rem] text-white">{T.proker.ctaText}</p>
-            <a href="#dokumentasi" class="mt-6 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-deep transition hover:bg-ice">
-              {T.proker.ctaButton} <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
+  <JourneyTimeline docs={docs} />
 
   <!-- ============ DOKUMENTASI ============ -->
   <!-- entries come from the admin panel (src/content/dokumentasi); placeholders until the first one is published -->
@@ -597,14 +430,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
       <div class="mx-auto max-w-6xl">
         <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.dokumentasi.label}</p>
         <h2 data-reveal class="display mt-6 max-w-3xl text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">{T.dokumentasi.emptyTitle} <span class="italic text-accent">{T.dokumentasi.emptyAccent}</span></h2>
-        <div class="mt-14 grid gap-4 sm:grid-cols-3">
-          {["Penerjunan", "Aksi proker", "Bersama warga"].map((t, i) => (
-            <div data-reveal data-delay={i * 0.08} class="flex aspect-[4/5] flex-col justify-end rounded-3xl border border-dashed border-ink/20 bg-panel/60 p-6">
-              <p class="label text-ink/50">{t}</p>
-              <p class="mt-2 text-sm text-ink/60">{T.dokumentasi.emptyCard}</p>
-            </div>
-          ))}
-        </div>
+        <div data-reveal class="journey-empty-gallery"><div class="gallery-empty-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><p class="display text-[clamp(1.6rem,2.8vw,2.6rem)]">{T.dokumentasi.emptyCard}</p><a href="#timeline" class="inline-block mt-4 text-sm font-semibold text-accent underline underline-offset-4">Lihat timeline kegiatan ↗</a></div></div>
       </div>
     </section>
   ) : (
@@ -677,9 +503,11 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
       </dialog>
       <script type="application/json" data-gallery-data set:html={JSON.stringify(gallery.map((p) => ({
         src: p.full, alt: p.caption ?? p.title, title: p.title, caption: p.caption ?? "", meta: p.meta, href: p.href, summary: p.summary,
-      })))}></script>
+      }))).replace(/</g, "\\u003c")}></script>
     </section>
   )}
+
+  <JourneyClosing programCount={programs.length} memberCount={totalMembers} documentedCount={documented.length} />
 
   <!-- ============ KOMENTAR ============ -->
   <!-- visitor comments: the form posts to the worker (/api/komentar, worker/index.ts), the list loads from it
@@ -778,6 +606,8 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
     </dialog>
   </section>
 
+  </main>
+
   <!-- ============ FOOTER ============ -->
   <!-- same surface as the Komentar section above it, so the page ends in one colour -->
   <!-- footer: a navy band, site links left, ORION x UIN logos centre, contacts right -->
@@ -797,7 +627,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
 
         <!-- left: site links -->
         <nav aria-label="Navigasi footer" class="grid grid-cols-2 gap-8 lg:order-1 lg:max-w-md">
-          {[nav.slice(0, 4), nav.slice(4)].map((col, i) => (
+          {[nav.slice(0, Math.ceil(nav.length / 2)), nav.slice(Math.ceil(nav.length / 2))].map((col, i) => (
             <div>
               <p class="text-sm font-semibold text-ice">{i === 0 ? "Jelajahi" : "Program"}</p>
               <ul class="mt-4 space-y-2.5 text-[0.82rem] text-mist/75">
@@ -836,12 +666,10 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
 
 <script>
   import { initMotion } from "../scripts/motion";
-  import { initStack } from "../scripts/stack";
   import { initGallery } from "../scripts/gallery";
   import { initComments } from "../scripts/comments";
 
   initMotion();
-  initStack(document.querySelector<HTMLElement>("[data-stack]")!);
   const galleryEl = document.querySelector<HTMLElement>("[data-gallery]");
   if (galleryEl) initGallery(galleryEl);
   initComments(document.querySelector<HTMLElement>("[data-comments]")!);
@@ -871,7 +699,7 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
   syncToggle();
   toggle.addEventListener("click", () => {
     const dark = document.documentElement.classList.toggle("dark");
-    localStorage.setItem("theme", dark ? "dark" : "light");
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* Theme still switches for this visit. */ }
     syncToggle();
   });
 
@@ -885,8 +713,21 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
   }, { rootMargin: "-45% 0px -50% 0px" });
   links.forEach((a) => { const t = document.querySelector(a.hash); if (t) spy.observe(t); });
   spy.observe(document.querySelector("footer")!); // the contact block closes Dokumentasi
-  document.querySelectorAll("header details a").forEach((a) =>
-    a.addEventListener("click", () => a.closest("details")?.removeAttribute("open")));
+  const menu = header.querySelector<HTMLDetailsElement>(".nav-menu")!;
+  const menuToggle = menu.querySelector("summary")!;
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.open) return;
+    event.preventDefault();
+    menu.open = false;
+    menuToggle.focus();
+  });
+  menu.querySelectorAll<HTMLAnchorElement>("a").forEach((link) => link.addEventListener("click", () => {
+    menu.open = false;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }));
 
   // map: Satelit/Peta + Dusun/Desa switch the embed; the shield keeps page scroll free until unlocked
   const mapFrame = document.querySelector<HTMLIFrameElement>("[data-map]")!;
@@ -909,32 +750,73 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
     const locked = lockBtn.getAttribute("aria-pressed") !== "true";
     lockBtn.setAttribute("aria-pressed", String(locked));
     shield.hidden = !locked;
+    mapFrame.tabIndex = locked ? -1 : 0;
     lockBtn.querySelector("[data-lock-label]")!.textContent = locked ? "Buka peta" : "Kunci peta";
     lockBtn.querySelector("[data-lock-shackle]")!.setAttribute("d", locked ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2");
   });
 
   // members carousel
-  import("../scripts/team").then(({ initTeam }) => initTeam(document.querySelector<HTMLElement>("[data-team]")!));
+  const team = document.querySelector<HTMLElement>("[data-team]");
+  if (team) import("../scripts/team").then(({ initTeam }) => initTeam(team)).catch(() => { /* Keep the initial profile visible. */ });
 
-  // logo anatomy section: build its 3D scene once it gets close to the viewport
   const anatomyEl = document.querySelector<HTMLElement>("[data-anatomy]")!;
-  const anatomyIO = new IntersectionObserver(async ([e]) => {
-    if (!e.isIntersecting) return;
-    anatomyIO.disconnect();
-    const { mountAnatomy } = await import("../scripts/anatomy3d");
-    mountAnatomy(anatomyEl);
-  }, { rootMargin: "600px" });
-  anatomyIO.observe(anatomyEl);
-
-  // load the 3D scene after first paint so text and buttons never wait for it
-  const host = document.getElementById("emblem-host")!;
-  const start = async () => {
-    const { mountEmblem } = await import("../scripts/emblem3d");
-    if (mountEmblem(host)) {
-      const fb = document.getElementById("emblem-fallback");
-      if (fb) fb.style.opacity = "0";
+  const anatomyMotion = matchMedia("(min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)");
+  const anatomyVisual = anatomyEl.querySelector<HTMLElement>(".anatomy-visual")!;
+  let anatomyNear = false;
+  let anatomyStarted = false;
+  async function startAnatomy() {
+    if (!anatomyNear || !anatomyMotion.matches || anatomyStarted) return;
+    anatomyStarted = true;
+    try {
+      const { mountAnatomy } = await import("../scripts/anatomy3d");
+      if (anatomyMotion.matches && anatomyNear) {
+        mountAnatomy(anatomyEl, anatomyMotion);
+        anatomyIO.disconnect();
+      } else {
+        anatomyStarted = false;
+      }
+    } catch {
+      anatomyIO.disconnect();
     }
-  };
-  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 });
-  else setTimeout(start, 300);
+  }
+  const anatomyIO = new IntersectionObserver(([entry]) => {
+    anatomyNear = entry.isIntersecting;
+    void startAnatomy();
+  }, { rootMargin: "250px" });
+  anatomyIO.observe(anatomyVisual);
+  anatomyMotion.addEventListener("change", startAnatomy);
+
+  const host = document.getElementById("emblem-host")!;
+  const heroMotion = matchMedia("(prefers-reduced-motion: no-preference)");
+  let emblemNear = false;
+  let emblemQueued = false;
+  let emblemStarted = false;
+  function queueEmblem() {
+    if (!emblemNear || !heroMotion.matches || emblemQueued || emblemStarted) return;
+    emblemQueued = true;
+    const start = async () => {
+      emblemQueued = false;
+      if (!emblemNear || !heroMotion.matches || emblemStarted) return;
+      emblemStarted = true;
+      try {
+        const { mountEmblem } = await import("../scripts/emblem3d");
+        if (!emblemNear || !heroMotion.matches) {
+          emblemStarted = false;
+          return;
+        }
+        mountEmblem(host, heroMotion);
+        emblemIO.disconnect();
+      } catch {
+        emblemIO.disconnect();
+      }
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 900 });
+    else setTimeout(start, 300);
+  }
+  const emblemIO = new IntersectionObserver(([entry]) => {
+    emblemNear = entry.isIntersecting && entry.intersectionRatio >= .33;
+    queueEmblem();
+  }, { threshold: .33 });
+  emblemIO.observe(host);
+  heroMotion.addEventListener("change", queueEmblem);
 </script>

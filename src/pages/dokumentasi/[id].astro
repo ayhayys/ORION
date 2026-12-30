@@ -3,7 +3,7 @@
 import { Image } from "astro:assets";
 import { render } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
-import { site, getDocs, formatDate } from "../../data/content";
+import { site, getDocs, formatDate, documentationStatus } from "../../data/content";
 import wordmarkNavy from "../../assets/wordmark-navy.png";
 import wordmarkWhite from "../../assets/wordmark-white.png";
 
@@ -14,7 +14,8 @@ export async function getStaticPaths() {
 
 const { doc, newer, older } = Astro.props;
 const { Content } = await render(doc);
-const { title, date, summary, cover, coverAlt, photos } = doc.data;
+const { title, date, summary } = doc.data;
+const [leadPhoto, ...photos] = doc.documentaryPhotos;
 ---
 
 <Layout title={`${title} · Dokumentasi ORION`} description={summary ?? `Dokumentasi KKM ORION di ${site.village}, ${site.city}.`}>
@@ -37,9 +38,10 @@ const { title, date, summary, cover, coverAlt, photos } = doc.data;
       </p>
       <h1 class="display mt-5 max-w-3xl text-[clamp(2.3rem,5vw,4rem)] leading-[1.02] text-ink">{title}</h1>
       {summary && <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink/70">{summary}</p>}
+      <p class="mt-5 text-sm font-semibold text-accent" data-doc-status={doc.status}>{documentationStatus[doc.status]}</p>
 
-      <Image src={cover} alt={coverAlt ?? title} widths={[640, 1024, 1600]} sizes="(min-width: 1024px) 64rem, 100vw"
-        class="mt-12 aspect-[16/9] w-full rounded-3xl object-cover" loading="eager" />
+      {leadPhoto && <Image src={leadPhoto.image} alt={leadPhoto.caption || title} widths={[640, 1024, 1600]} sizes="(min-width: 1024px) 64rem, 100vw"
+        class="mt-8 aspect-[16/9] w-full rounded-3xl object-cover" loading="eager" />}
 
       <div class="doc-body mt-12 max-w-2xl text-[1.05rem] leading-relaxed text-ink/80">
         <Content />

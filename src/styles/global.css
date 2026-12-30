@@ -40,7 +40,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     scroll-padding-top: 6rem; /* anchors land below the floating navbar */
     background: var(--color-surface);
     color: var(--color-ink);
@@ -192,19 +191,6 @@
 }
 
 /* ---------- Bedah logo: sticky stage driven by scroll ---------- */
-.anatomy { height: 720svh; }               /* 8 stages x 90svh of scrolling */
-.anatomy-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.anatomy-steps { position: relative; min-height: 15rem; }
-@media (min-width: 1024px) { .anatomy-steps { min-height: 22rem; } }
-.anatomy-step {
-  position: absolute;
-  inset: 0 0 auto 0;
-  opacity: 0;
-  transform: translateY(18px);
-  pointer-events: none;
-  transition: opacity 0.6s var(--ease-out-expo), transform 0.8s var(--ease-out-expo);
-}
-.anatomy-step[data-active] { opacity: 1; transform: none; pointer-events: auto; }
 .anatomy-tick { height: 3px; flex: 1; border-radius: 99px; background: rgb(255 255 255 / 0.15); transition: background 0.4s; }
 .anatomy-tick[data-active] { background: var(--color-sky); }
 
@@ -263,15 +249,6 @@
   .anatomy-pill > span { display: none; }  /* number only on larger screens */
   /* small screens: dots only, the name shows for the spotlighted piece */
   .anatomy-label:not([data-active]) .anatomy-pill { display: none; }
-}
-
-/* reduced motion: no sticky scroll story, everything readable in place */
-@media (prefers-reduced-motion: reduce) {
-  .anatomy { height: auto; }
-  .anatomy-stage { position: relative; height: auto; min-height: 100svh; }
-  .anatomy-stage > div > div:first-child { min-height: 60svh; }
-  .anatomy-steps { min-height: 0; display: grid; gap: 2.5rem; }
-  .anatomy-step { position: relative; opacity: 1; transform: none; pointer-events: auto; }
 }
 
 /* ---------- map controls ---------- */
@@ -444,64 +421,8 @@
   .team-ghost, .team-float { animation: none; }
 }
 
-/* elements GSAP reveals start hidden only when JS + motion are available */
-.js-motion [data-reveal] {
-  opacity: 0;
-}
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   .site-header[data-state="floating"] { animation: none; }
-  .js-motion [data-reveal] {
-    opacity: 1;
-  }
-}
-
-/* ---------- Pemaparan Program Kerja: stacking cards ---------- */
-.stack { display: grid; --stick-base: 5.5rem; }
-.stack-inner {
-  display: grid;
-  overflow: hidden;
-  border-radius: 1.75rem;
-  background: #0a1f40;
-  color: var(--color-ice);
-  box-shadow: 0 -18px 40px -24px rgb(8 24 54 / 0.55);
-}
-.stack-side {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 2rem;
-  background: rgb(255 255 255 / 0.03);
-}
-.stack-body { display: flex; flex-direction: column; padding: 0 2rem 2rem; }
-.stack-ghost {
-  position: absolute;
-  right: -0.08em;
-  bottom: -0.22em;
-  font-family: var(--font-display);
-  font-size: clamp(9rem, 18vw, 16rem);
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(164 200 224 / 0.18);
-  pointer-events: none;
-}
-@media (min-width: 1024px) {
-  .stack-inner { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-  .stack-side { padding: 2.75rem; }
-  .stack-body { padding: 2.75rem 2.75rem 2.75rem 2.5rem; }
-}
-/* sticky pile on every screen; scripts/stack.ts sets --stick per card
-   (--stick-base below the navbar, or higher for a card taller than the screen so its end stays visible) */
-.stack-card { position: sticky; top: var(--stick, var(--stick-base)); padding-bottom: 1.25rem; }
-.stack-card:last-child { padding-bottom: 0; }
-@media (min-width: 1024px) {
-  .stack { --stick-base: 6.5rem; }
-  .stack-card { padding-bottom: 3rem; }
-  .stack-inner { min-height: min(calc(100svh - 8.5rem), 40rem); }
-}
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .stack-side, .stack-body { padding: 2rem; }
 }
 
 /* ---------- Jurnal Lapangan: clothesline gallery ---------- */
@@ -656,14 +577,6 @@
   .gallery[data-3d] .gallery-intro { left: 4rem; top: 7.5rem; }
   .gallery[data-3d] .gallery-count { right: 4rem; top: 7.5rem; }
 }
-@media (max-width: 767px) {
-  .gallery[data-3d] .gallery-world { perspective-origin: 70% 42%; }
-  .gallery[data-3d] .gallery-hint { display: none; }
-  .gallery[data-3d][data-focus] .gallery-intro { top: auto; bottom: 4.5rem; }
-  .gallery[data-3d][data-focus] [data-gallery-intro] > p:first-child,
-  .gallery[data-3d][data-focus] #gallery-title { display: none; }
-}
-
 /* lightbox */
 .gallery-dialog {
   max-width: none;

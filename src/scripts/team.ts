@@ -3,13 +3,12 @@
 // floating decor and the photo; chips (desktop) and arrows (phone) switch the member.
 import gsap from "gsap";
 
-const AUTOPLAY_MS = 6500;
-
 export function initTeam(root: HTMLElement) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
   const qa = <T extends Element = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
   const tabs = qa<HTMLButtonElement>("[data-division]");
+  if (!tabs.length) return;
   const counter = q("[data-team-count]")!;
   const stage = q("[data-team-stage]")!;
   // division data rides on the tabs (content comes from the CMS at build time)
@@ -22,6 +21,7 @@ export function initTeam(root: HTMLElement) {
   const everyone = divisions.flatMap((d, di) => d.members.map((m) => ({ slug: m.slug, div: di })));
   let div = 0;
   let member = divisions[0].members[0].slug;
+  qa("[data-team-item]").forEach(item => { item.inert = !item.hasAttribute("data-active"); });
 
   /** Show `next` (and hide whatever is active in the same group). */
   function swap(group: string, id: string, enter?: (el: HTMLElement) => void) {
@@ -30,6 +30,8 @@ export function initTeam(root: HTMLElement) {
     if (!next || next === prev) return;
     prev?.removeAttribute("data-active");
     next.setAttribute("data-active", "");
+    if (prev) prev.inert = true;
+    next.inert = false;
     if (reduced) return;
     if (prev) gsap.to(prev, { autoAlpha: 0, duration: 0.3, ease: "power2.out", overwrite: true });
     gsap.fromTo(next, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6, ease: "power2.out", overwrite: true });
@@ -43,6 +45,8 @@ export function initTeam(root: HTMLElement) {
     const nextPhoto = q(`[data-photo="${slug}"]`)!;
     prevPhoto?.removeAttribute("data-active");
     nextPhoto.setAttribute("data-active", "");
+    if (prevPhoto) prevPhoto.inert = true;
+    nextPhoto.inert = false;
     if (!reduced) {
       if (prevPhoto) gsap.to(prevPhoto, { autoAlpha: 0, y: 30, duration: 0.35, ease: "power2.in", overwrite: true });
       gsap.fromTo(nextPhoto, { autoAlpha: 0, y: 70, scale: 0.96 },
@@ -91,49 +95,36 @@ export function initTeam(root: HTMLElement) {
   }
 
   // ---------- input ----------
-  let userTookOver = false;
-  const takeOver = () => { userTookOver = true; };
-  tabs.forEach((t, j) => t.addEventListener("click", () => { takeOver(); showDivision(j); }));
+  tabs.forEach((t, j) => t.addEventListener("click", () => { showDivision(j); }));
   root.querySelector('[role="tablist"]')!.addEventListener("keydown", (e) => {
     const k = (e as KeyboardEvent).key;
-    if (k !== "ArrowRight" && k !== "ArrowLeft") return;
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(k)) return;
     e.preventDefault();
-    takeOver();
-    showDivision(div + (k === "ArrowRight" ? 1 : -1), true);
+    showDivision(k === "Home" ? 0 : k === "End" ? divisions.length - 1 : div + (k === "ArrowRight" ? 1 : -1), true);
   });
-  qa<HTMLButtonElement>("[data-member]").forEach((b) => b.addEventListener("click", () => { takeOver(); showMember(b.dataset.member!); }));
-  qa<HTMLButtonElement>("[data-step]").forEach((b) => b.addEventListener("click", () => { takeOver(); step(Number(b.dataset.step)); }));
+  qa<HTMLButtonElement>("[data-member]").forEach((b) => b.addEventListener("click", () => { showMember(b.dataset.member!); }));
+  qa<HTMLButtonElement>("[data-step]").forEach((b) => b.addEventListener("click", () => { step(Number(b.dataset.step)); }));
 
   // swipe on the photo (phones)
-  let sx = 0;
-  stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+  let sx = 0, sy = 0;
+  stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   stage.addEventListener("touchend", (e) => {
     const dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 50) { takeOver(); step(dx < 0 ? 1 : -1); }
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
   });
 
   // floating decor drifts with the pointer (depth = how far)
   if (!reduced) {
-    const floats = qa("[data-depth]");
     root.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
       const r = root.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-      floats.forEach((f) => {
+      qa("[data-decor][data-active] [data-depth]").forEach((f) => {
         const d = Number(f.dataset.depth);
         gsap.to(f, { x: px * 40 * d, y: py * 30 * d, duration: 1.2, ease: "power3.out", overwrite: "auto" });
       });
     });
   }
 
-  // ---------- autoplay (desktop): only while visible, not hovered, and until the visitor takes over ----------
-  // phones stack text under the photo, so switching on its own would change what is being read
-  if (!reduced && matchMedia("(min-width: 1024px)").matches) {
-    let visible = false, hover = false;
-    new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0.5; }, { threshold: [0, 0.5, 1] }).observe(root);
-    root.addEventListener("pointerenter", () => { hover = true; });
-    root.addEventListener("pointerleave", () => { hover = false; });
-    setInterval(() => {
-      if (visible && !hover && !userTookOver && !document.hidden) showDivision(div + 1);
-    }, AUTOPLAY_MS);
-  }
 }

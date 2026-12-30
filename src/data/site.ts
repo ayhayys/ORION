@@ -15,11 +15,20 @@ export const nav = [
   { label: "Filosofi", href: "#filosofi" },
   { label: "Lokasi", href: "#lokasi" },
   { label: "Anggota", href: "#anggota" },
-  { label: "Pemaparan Proker", href: "#pemaparan" },
   { label: "Proker", href: "#proker" },
+  { label: "Pemaparan", href: "#pemaparan" },
+  { label: "Timeline", href: "#timeline" },
   { label: "Dokumentasi", href: "#dokumentasi" },
+  { label: "Capaian", href: "#capaian" },
+  { label: "Penutup", href: "#penutup" },
   { label: "Komentar", href: "#komentar" },
 ];
+
+// The CMS allows the detail collection to be empty. In that case there is no
+// Pemaparan section, so do not publish links to an anchor that does not exist.
+export function navigationFor(hasProgramDetails: boolean) {
+  return nav.filter(item => hasProgramDetails || item.href !== "#pemaparan");
+}
 
 // Logo anatomy (Brand Guidelines, "Anatomi Logo"), in the order the 3D section focuses them.
 export const anatomy = [
