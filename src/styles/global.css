@@ -444,16 +444,9 @@
   .team-ghost, .team-float { animation: none; }
 }
 
-/* elements GSAP reveals start hidden only when JS + motion are available */
-.js-motion [data-reveal] {
-  opacity: 0;
-}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .site-header[data-state="floating"] { animation: none; }
-  .js-motion [data-reveal] {
-    opacity: 1;
-  }
 }
 
 /* ---------- Jurnal Lapangan: clothesline gallery ---------- */

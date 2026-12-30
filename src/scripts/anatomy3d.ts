@@ -178,5 +178,7 @@ export function mountAnatomy(section: HTMLElement) {
     renderer!.render(scene, camera);
   }
 
+  section.dataset.animated = "";
+  resize();
   renderer.setAnimationLoop(() => { if (near) frame(); });
 }

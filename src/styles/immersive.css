@@ -16,8 +16,9 @@
 .journey-secondary { border: 1px solid #a4c8e066; color: #e6eff8; }
 .journey-secondary:hover { border-color: #a4c8e0; background: #234474; }
 .journey-hero-visual { position: relative; min-height: clamp(360px, 56vh, 700px); align-self: stretch; }
-.journey-emblem { position: absolute; inset: -4% -6% 0; cursor: grab; touch-action: pan-y; user-select: none; }
-.journey-emblem:active { cursor: grabbing; }
+.journey-emblem { position: absolute; inset: -4% -6% 0; touch-action: pan-y; user-select: none; }
+.journey-emblem[data-emblem-ready] { cursor: grab; }
+.journey-emblem[data-emblem-ready]:active { cursor: grabbing; }
 .journey-emblem > img { position: absolute; width: min(72%, 510px); height: auto; top: 48%; left: 50%; transform: translate(-50%, -50%); transition: opacity .6s; filter: drop-shadow(0 30px 45px #020b21); }
 .journey-emblem-caption { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 5px; text-align: center; pointer-events: none; color: #a4c8e0; font-size: .68rem; letter-spacing: .1em; }
 .journey-emblem-caption span:first-child { color: #dce9f6; font-weight: 600; }
@@ -153,3 +154,24 @@ a.program-index-link:hover .program-arrow { transform: translate(3px,-3px); }
   .hero-constellation { left: 0; width: 100vw; height: 75%; }
 }
 @media (max-width: 440px) { .journey-hero-actions { gap: 8px; } .journey-primary, .journey-secondary { font-size: .76rem; padding: 12px 14px; gap: 8px; } .journey-facts { gap: 13px; } .journey-hero-footer { gap: 8px; } }
+
+/* Anatomy starts as real readable content, then becomes sticky only after 3D initializes. */
+.anatomy:not([data-animated]) { height: auto; }
+.anatomy:not([data-animated]) .anatomy-stage { position: relative; height: auto; overflow: visible; }
+.anatomy:not([data-animated]) .anatomy-stage > div:nth-child(2) { height: auto; grid-template-rows: auto; }
+.anatomy:not([data-animated]) .anatomy-stage > div:nth-child(2) > div:first-child { min-height: min(55svh, 420px); }
+.anatomy:not([data-animated]) .anatomy-steps { display: grid; gap: 32px; min-height: 0; }
+.anatomy:not([data-animated]) .anatomy-step { position: relative; opacity: 1; transform: none; pointer-events: auto; }
+.anatomy:not([data-animated]) .anatomy-label, .anatomy:not([data-animated]) [data-tick] { display: none; }
+.anatomy[data-animated] { height: 520svh; }
+.anatomy[data-animated] .anatomy-step:not([data-active]) { visibility: hidden; }
+@media (max-width: 899px), (max-height: 649px), (prefers-reduced-motion: reduce) {
+  .anatomy[data-animated] { height: auto; }
+  .anatomy[data-animated] .anatomy-stage { position: relative; height: auto; overflow: visible; }
+  .anatomy[data-animated] .anatomy-stage > div:nth-child(2) { height: auto; grid-template-rows: auto; }
+  .anatomy[data-animated] .anatomy-stage > div:nth-child(2) > div:first-child { min-height: min(55svh, 420px); }
+  .anatomy[data-animated] .anatomy-steps { display: grid; gap: 32px; min-height: 0; }
+  .anatomy[data-animated] .anatomy-step, .anatomy[data-animated] .anatomy-step:not([data-active]) { position: relative; visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
+  .anatomy[data-animated] .anatomy-label, .anatomy[data-animated] [data-tick] { display: none; }
+}
+@media (max-width: 440px) { .program-index-link { grid-template-columns: 24px minmax(0,1fr) 18px; } .program-category { display: none; } .program-index-link h3 { overflow-wrap: anywhere; } }

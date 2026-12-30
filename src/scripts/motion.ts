@@ -13,9 +13,8 @@ export function initMotion() {
   gsap.from("[data-hero-line] > span", {
     yPercent: 105, duration: 1.1, ease: "expo.out", stagger: 0.09, delay: 0.05,
   });
-  gsap.to("[data-hero] [data-reveal]", {
+  gsap.fromTo("[data-hero] [data-reveal]", { opacity: 0, y: 18 }, {
     opacity: 1, y: 0, duration: 0.85, ease: "expo.out", stagger: 0.08, delay: 0.3,
-    startAt: { y: 18 },
   });
 
   // everything else fades up as it scrolls into view

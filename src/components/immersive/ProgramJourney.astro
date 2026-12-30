@@ -93,8 +93,9 @@ const count = String(details.length).padStart(2, "0");
       try {
         const { mountProgramWorld } = await import("../../scripts/program-world");
         world = mountProgramWorld(stage, root);
-        if (current.dataset.model) world?.show(current.dataset.model);
-      } catch { /* the chapter content and fallback remain readable */ }
+        if (world && current.dataset.model) world.show(current.dataset.model);
+        else delete layout.dataset.enhanced;
+      } catch { delete layout.dataset.enhanced; }
     }, { rootMargin: "250px" });
     load.observe(root);
   }

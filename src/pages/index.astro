@@ -751,22 +751,33 @@ const DECOR: [number, number, number, number, string][] = [
 
   // logo anatomy section: build its 3D scene once it gets close to the viewport
   const anatomyEl = document.querySelector<HTMLElement>("[data-anatomy]")!;
-  const anatomyIO = new IntersectionObserver(async ([e]) => {
-    if (!e.isIntersecting) return;
-    anatomyIO.disconnect();
-    const { mountAnatomy } = await import("../scripts/anatomy3d");
-    mountAnatomy(anatomyEl);
-  }, { rootMargin: "600px" });
-  anatomyIO.observe(anatomyEl);
+  const anatomyMotion = matchMedia("(min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)");
+  if (anatomyMotion.matches) {
+    const anatomyIO = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      anatomyIO.disconnect();
+      try {
+        const { mountAnatomy } = await import("../scripts/anatomy3d");
+        if (anatomyMotion.matches) mountAnatomy(anatomyEl);
+      } catch { /* The normal reading layout remains available. */ }
+    }, { rootMargin: "600px" });
+    anatomyIO.observe(anatomyEl);
+  }
 
   // load the 3D scene after first paint so text and buttons never wait for it
   const host = document.getElementById("emblem-host")!;
   const start = async () => {
-    const { mountEmblem } = await import("../scripts/emblem3d");
-    if (mountEmblem(host)) {
-      const fb = document.getElementById("emblem-fallback");
-      if (fb) fb.style.opacity = "0";
-    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      const { mountEmblem } = await import("../scripts/emblem3d");
+      if (mountEmblem(host)) {
+        host.dataset.emblemReady = "";
+        host.title = "Geser untuk memutar logo";
+        const fb = document.getElementById("emblem-fallback");
+        if (fb) fb.style.opacity = "0";
+        host.parentElement?.querySelector("[data-emblem-hint]")?.removeAttribute("hidden");
+      }
+    } catch { /* Keep the static emblem on rendering errors. */ }
   };
   if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 });
   else setTimeout(start, 300);
