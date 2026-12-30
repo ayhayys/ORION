@@ -1,6 +1,8 @@
 ---
 import { Image, getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
+import Hero from "../components/immersive/Hero.astro";
+import "../styles/immersive.css";
 import { acronym, nav, anatomy } from "../data/site";
 import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate } from "../data/content";
 import wordmarkNavy from "../assets/wordmark-navy.png";
@@ -8,10 +10,6 @@ import wordmarkWhite from "../assets/wordmark-white.png";
 import emblemImg from "../assets/emblem.png";
 import logoUin from "../assets/logo-uin.png";
 
-// Orion figure for the hero line art (viewBox 0 0 600 800)
-const stars = [
-  [150, 150], [470, 190], [255, 430], [305, 415], [355, 400], [180, 680], [480, 650],
-];
 const programs = await getPrograms();
 const pemaparan = await getPemaparan();
 const T = pageText;
@@ -65,7 +63,6 @@ const DECOR: [number, number, number, number, string][] = [
 ];
  // intro, take apart, 5 pieces, together (keep in sync with anatomy3d.ts)
 
-const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [1, 3], [5, 6]];
 ---
 
 <Layout
@@ -102,74 +99,8 @@ const links = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [0, 3], [
     </nav>
   </header>
 
-  <!-- ============ HERO ============ -->
-  <section id="beranda" data-hero class="p-2.5 sm:p-4 lg:h-svh lg:min-h-[680px]">
-    <div class="grid h-full overflow-hidden rounded-[22px] bg-panel shadow-[0_1px_0_rgba(17,39,74,.06),0_30px_80px_-40px_rgba(8,24,54,.35)] ring-1 ring-ink/10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:rounded-[28px]">
-
-      <!-- left: editorial panel -->
-      <div class="relative flex min-h-[640px] flex-col overflow-hidden bg-surface px-6 pb-7 dark:bg-panel pt-24 sm:px-10 lg:min-h-0 lg:px-12 lg:pb-10">
-        <svg data-lineart class="pointer-events-none absolute -right-52 top-24 h-[105%] w-auto text-ink/[.07]" viewBox="0 0 600 800" fill="none" aria-hidden="true">
-          <g stroke="currentColor" stroke-width="1">
-            {links.map(([a, b]) => <line x1={stars[a][0]} y1={stars[a][1]} x2={stars[b][0]} y2={stars[b][1]} />)}
-            <circle cx="305" cy="415" r="250" />
-            <circle cx="305" cy="415" r="170" stroke-dasharray="2 7" />
-          </g>
-          <g fill="currentColor" class="text-accent/20">
-            {stars.map(([x, y], i) => <circle cx={x} cy={y} r={i >= 2 && i <= 4 ? 4 : 5.5} />)}
-          </g>
-        </svg>
-
-
-        <div class="relative z-10 mt-auto max-w-[34rem] pt-16 lg:pt-24">
-          <p data-reveal class="label mb-6 flex items-center gap-3 text-accent">
-            <span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>
-            {site.program} · {site.village}
-          </p>
-          <h1 class="display text-[clamp(2.9rem,6.2vw,5.6rem)] text-ink">
-            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block">Rasi kecil,</span></span>
-            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block">arah yang</span></span>
-            <span data-hero-line class="block overflow-hidden pb-[0.08em]"><span class="block italic text-accent">nyata.</span></span>
-          </h1>
-          <p data-reveal class="mt-7 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink/75">
-            ORION adalah kelompok KKM UIN Malang yang mengabdi di {site.village}, {site.city}.
-            Seperti rasi Orion yang menuntun arah, kami hadir membawa gagasan dan aksi kecil yang berdampak nyata.
-          </p>
-          <div data-reveal class="mt-9 flex flex-wrap items-center gap-3">
-            <a href="#proker" class="group inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-surface transition hover:bg-accent">
-              Lihat program kerja
-              <span class="transition group-hover:translate-x-1" aria-hidden="true">→</span>
-            </a>
-            <a href="#tentang" class="rounded-full px-5 py-3.5 text-sm font-semibold text-ink underline decoration-ink/25 underline-offset-[6px] transition hover:decoration-ink">
-              Kenali ORION
-            </a>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- right: immersive 3D panel (phone: same colour as the text panel above, one seamless card) -->
-      <div class="relative min-h-[560px] overflow-hidden bg-surface text-ink dark:bg-panel lg:min-h-0 lg:bg-night lg:text-ice lg:dark:bg-night">
-        <div class="absolute inset-0 hidden lg:block bg-[radial-gradient(42%_40%_at_50%_40%,rgba(91,162,227,.42),transparent_72%),radial-gradient(70%_60%_at_50%_40%,rgba(164,200,224,.10),transparent_70%),radial-gradient(80%_50%_at_50%_100%,rgba(35,68,116,.55),transparent_70%)]"></div>
-        <div id="emblem-host" class="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing" title="Geser untuk memutar logo">
-          <!-- fallback when WebGL is unavailable; hidden once the 3D scene starts -->
-          <Image id="emblem-fallback" src={emblemImg} alt="Emblem ORION: phoenix berpena dengan tiga lingkaran" width={520}
-            class="absolute left-1/2 top-[44%] w-[min(58%,420px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700" loading="eager" />
-        </div>
-
-        <!-- bottom bar: key facts (phone: centred under the emblem; desktop: left of the button) + Bedah filosofi -->
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-end lg:gap-8">
-          <dl data-reveal class="mx-auto grid w-[min(86%,26rem)] grid-cols-3 gap-4 border-t border-ink/10 pt-4 text-center text-ink lg:mx-0 lg:w-auto lg:gap-8 lg:border-0 lg:pt-0 lg:text-left lg:text-ice">
-            <div><dt class="label text-ink/55 lg:text-mist/70">Durasi</dt><dd class="mt-1 whitespace-nowrap text-sm font-semibold">{site.days} hari</dd></div>
-            <div><dt class="label text-ink/55 lg:text-mist/70">Program</dt><dd class="mt-1 whitespace-nowrap text-sm font-semibold">{programs.length} proker</dd></div>
-            <div><dt class="label text-ink/55 lg:text-mist/70">Lokasi</dt><dd class="mt-1 text-sm font-semibold lg:whitespace-nowrap">Oro Oro Ombo</dd></div>
-          </dl>
-          <a href="#filosofi" class="group pointer-events-auto shrink-0 self-end rounded-md border border-ink/15 bg-panel px-4 py-3 text-[0.78rem] font-semibold text-ink backdrop-blur transition hover:border-ink/40 lg:self-auto lg:border-mist/35 lg:bg-night/40 lg:text-ice lg:hover:border-sky lg:hover:bg-flame/40">
-            Bedah filosofi <span class="inline-block transition group-hover:translate-x-1" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <div class="journey-progress" aria-hidden="true"><span data-journey-progress></span></div>
+  <Hero programCount={programs.length} memberCount={totalMembers} />
 
   <!-- ============ TENTANG ============ -->
   <section id="tentang" class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">

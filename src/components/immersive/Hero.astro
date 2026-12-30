@@ -1,0 +1,50 @@
+---
+import { Image } from "astro:assets";
+import { site } from "../../data/content";
+import emblem from "../../assets/emblem.png";
+
+interface Props { programCount: number; memberCount: number }
+const { programCount, memberCount } = Astro.props;
+const stars = [[150,150],[470,190],[255,430],[305,415],[355,400],[180,680],[480,650]];
+const connections = [[0,2],[1,4],[2,3],[3,4],[4,6],[2,5],[0,1],[5,6]];
+---
+
+<section id="beranda" class="journey-hero" data-hero aria-labelledby="hero-title">
+  <svg class="hero-constellation" data-lineart viewBox="0 0 600 800" fill="none" aria-hidden="true">
+    <g stroke="currentColor" stroke-width="1">
+      {connections.map(([a,b]) => <line x1={stars[a][0]} y1={stars[a][1]} x2={stars[b][0]} y2={stars[b][1]} />)}
+      <circle cx="305" cy="415" r="250" /><circle cx="305" cy="415" r="170" stroke-dasharray="2 7" />
+    </g>
+    <g fill="currentColor">{stars.map(([x,y],i) => <circle cx={x} cy={y} r={i >= 2 && i <= 4 ? 4 : 2.5} />)}</g>
+  </svg>
+  <div class="journey-hero-grid">
+    <div class="journey-hero-copy">
+      <p class="label flex items-center gap-3" data-reveal><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>KKM UIN Malang · {site.village}</p>
+      <h1 id="hero-title" class="display journey-hero-title">
+        <span data-hero-line><span>Rasi kecil,</span></span>
+        <span data-hero-line><span>arah yang</span></span>
+        <span data-hero-line><span class="hero-accent">nyata.</span></span>
+      </h1>
+      <p class="journey-hero-desc" data-reveal>ORION hadir di {site.village}, {site.city}, untuk membawa gagasan, kerja sama, dan aksi nyata bersama masyarakat.</p>
+      <div class="journey-hero-actions" data-reveal>
+        <a class="journey-primary" href="#tentang">Telusuri perjalanan <span aria-hidden="true">↓</span></a>
+        <a class="journey-secondary" href="#proker">Program kerja <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="journey-hero-visual">
+      <div id="emblem-host" class="journey-emblem" title="Geser untuk memutar logo">
+        <Image id="emblem-fallback" src={emblem} width={740} alt="Emblem ORION: phoenix berpena dengan tiga lingkaran" loading="eager" />
+      </div>
+      <div class="journey-emblem-caption"><span>EMBLEM ORION</span><span>Geser untuk memutar</span></div>
+    </div>
+  </div>
+  <div class="journey-hero-footer">
+    <dl class="journey-facts" data-reveal>
+      <div><dt>Periode</dt><dd>{site.period}</dd></div>
+      <div><dt>Pengabdian</dt><dd>{site.days} hari</dd></div>
+      <div><dt>Tim</dt><dd>{memberCount} anggota</dd></div>
+      <div><dt>Program</dt><dd>{programCount} proker</dd></div>
+    </dl>
+    <a class="journey-scroll" href="#tentang" aria-label="Gulir menuju Tentang ORION"><span>Gulir</span><span aria-hidden="true">↓</span></a>
+  </div>
+</section>

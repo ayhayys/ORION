@@ -3,6 +3,7 @@
 // a twinkling starfield and the Orion constellation.
 import * as THREE from "three";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { buildEmblem, createRenderer, createStage, glowTexture, SKY } from "./emblem-parts";
 
 export function mountEmblem(host: HTMLElement) {
@@ -11,6 +12,12 @@ export function mountEmblem(host: HTMLElement) {
   if (!renderer) return null; // no WebGL: the static logo image stays visible
   const { scene, under } = createStage(renderer);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+  const departure = { progress: 0 };
+  const hero = host.closest("[data-hero]");
+  if (hero && !reduced) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(departure, { progress: 1, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.65 } });
+  }
 
   // ---------- emblem ----------
   const rig = new THREE.Group();     // pointer tilt + float
@@ -186,9 +193,11 @@ export function mountEmblem(host: HTMLElement) {
     const follow = spin.dragging ? 0 : 1; // the hover tilt pauses while dragging
     const sway = reduced ? 0 : Math.sin(t * 0.35) * 0.18 * follow;
     const ease = spin.dragging || reduced ? 1 : 0.08;
-    rig.rotation.y += ((pointer.x * 0.45 * follow + sway + spin.y) - rig.rotation.y) * ease;
-    rig.rotation.x += ((pointer.y * 0.22 * follow + spin.x) - rig.rotation.x) * ease;
-    rig.position.y = 0.35 + (reduced ? 0 : Math.sin(t * 0.8) * 0.035);
+    const travel = departure.progress;
+    rig.rotation.y += ((pointer.x * 0.45 * follow + sway + spin.y + travel * 0.65) - rig.rotation.y) * ease;
+    rig.rotation.x += ((pointer.y * 0.22 * follow + spin.x - travel * 0.14) - rig.rotation.x) * ease;
+    rig.position.y = 0.35 + travel * 0.38 + (reduced ? 0 : Math.sin(t * 0.8) * 0.035);
+    rig.scale.setScalar(1 + travel * 0.28);
 
     // layers drift apart slightly on hover, and breathe softly
     state.spread = state.hover * 0.55 + (reduced ? 0 : (Math.sin(t * 0.9) * 0.5 + 0.5) * 0.08);
