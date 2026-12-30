@@ -4,9 +4,11 @@ import Layout from "../layouts/Layout.astro";
 import Hero from "../components/immersive/Hero.astro";
 import LocationRelief from "../components/immersive/LocationRelief.astro";
 import ProgramJourney from "../components/immersive/ProgramJourney.astro";
+import JourneyTimeline from "../components/immersive/JourneyTimeline.astro";
+import JourneyClosing from "../components/immersive/JourneyClosing.astro";
 import "../styles/immersive.css";
 import { acronym, nav, anatomy } from "../data/site";
-import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate } from "../data/content";
+import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate, isPlaceholderCover } from "../data/content";
 import wordmarkNavy from "../assets/wordmark-navy.png";
 import wordmarkWhite from "../assets/wordmark-white.png";
 import emblemImg from "../assets/emblem.png";
@@ -17,10 +19,12 @@ const pemaparan = await getPemaparan();
 const T = pageText;
 const divisions = await getDivisions();
 const docs = await getDocs();
+const documented = docs.filter(d => !isPlaceholderCover(d.data.coverAlt) || d.data.photos.length > 0);
+const primaryNav = nav.filter(n => ["#tentang", "#lokasi", "#anggota", "#proker", "#timeline", "#dokumentasi"].includes(n.href));
 // clothesline gallery: every documentation photo (cover first), oldest entry nearest, like a journal
 const GALLERY_MAX = 24;
 const gallery = await Promise.all(
-  [...docs].reverse().flatMap((d) => [{ image: d.data.cover, caption: d.data.coverAlt }, ...d.data.photos].map((p) => ({ ...p, doc: d })))
+  [...documented].reverse().flatMap((d) => [...(isPlaceholderCover(d.data.coverAlt) ? [] : [{ image: d.data.cover, caption: d.data.coverAlt }]), ...d.data.photos].map((p) => ({ ...p, doc: d })))
     .slice(0, GALLERY_MAX)
     .map(async ({ image, caption, doc }) => ({
       image,
@@ -81,7 +85,7 @@ const DECOR: [number, number, number, number, string][] = [
         <Image src={wordmarkWhite} alt="ORION" width={180} class="hidden h-auto w-[96px] sm:w-[104px] dark:block" loading="eager" />
       </a>
       <ul class="nav-links hidden items-center gap-1 text-[0.84rem] font-medium md:flex">
-        {nav.map((n) => <li><a data-nav href={n.href} class="nav-link">{n.label}</a></li>)}
+        {primaryNav.map((n) => <li><a data-nav href={n.href} class="nav-link">{n.label}</a></li>)}
       </ul>
       <div class="nav-actions flex items-center gap-1.5">
         <button type="button" data-theme-toggle aria-pressed="false" aria-label="Ganti ke tema gelap" class="theme-btn">
@@ -94,7 +98,7 @@ const DECOR: [number, number, number, number, string][] = [
           <summary class="label cursor-pointer list-none rounded-full bg-ink px-4 py-2.5 text-surface">Menu</summary>
           <!-- inside the blurred pill a second backdrop-filter cannot blur the page, so the menu is solid -->
           <ul class="absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-3xl border border-ink/10 bg-panel p-2 text-sm font-medium text-ink shadow-xl">
-            {nav.map((n) => <li><a class="block rounded-2xl px-4 py-3 hover:bg-surface" href={n.href}>{n.label}</a></li>)}
+            {nav.map((n) => <li><a data-nav class="block rounded-2xl px-4 py-3 hover:bg-surface" href={n.href}>{n.label}</a></li>)}
           </ul>
         </details>
       </div>
@@ -105,7 +109,7 @@ const DECOR: [number, number, number, number, string][] = [
   <Hero programCount={programs.length} memberCount={totalMembers} />
 
   <!-- ============ TENTANG ============ -->
-  <section id="tentang" class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
+  <section id="tentang" class="journey-about px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
     <div class="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-24">
       <div class="lg:sticky lg:top-24 lg:self-start">
         <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>Tentang ORION</p>
@@ -424,6 +428,8 @@ const DECOR: [number, number, number, number, string][] = [
 
   <ProgramJourney programs={programs} details={pemaparan} />
 
+  <JourneyTimeline docs={docs} />
+
   <!-- ============ DOKUMENTASI ============ -->
   <!-- entries come from the admin panel (src/content/dokumentasi); placeholders until the first one is published -->
   {gallery.length === 0 ? (
@@ -431,14 +437,7 @@ const DECOR: [number, number, number, number, string][] = [
       <div class="mx-auto max-w-6xl">
         <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.dokumentasi.label}</p>
         <h2 data-reveal class="display mt-6 max-w-3xl text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">{T.dokumentasi.emptyTitle} <span class="italic text-accent">{T.dokumentasi.emptyAccent}</span></h2>
-        <div class="mt-14 grid gap-4 sm:grid-cols-3">
-          {["Penerjunan", "Aksi proker", "Bersama warga"].map((t, i) => (
-            <div data-reveal data-delay={i * 0.08} class="flex aspect-[4/5] flex-col justify-end rounded-3xl border border-dashed border-ink/20 bg-panel/60 p-6">
-              <p class="label text-ink/50">{t}</p>
-              <p class="mt-2 text-sm text-ink/60">{T.dokumentasi.emptyCard}</p>
-            </div>
-          ))}
-        </div>
+        <div data-reveal class="journey-empty-gallery"><div class="gallery-empty-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><p class="display text-[clamp(1.6rem,2.8vw,2.6rem)]">{T.dokumentasi.emptyCard}</p><a href="#timeline" class="inline-block mt-4 text-sm font-semibold text-accent underline underline-offset-4">Lihat timeline kegiatan ↗</a></div></div>
       </div>
     </section>
   ) : (
@@ -514,6 +513,8 @@ const DECOR: [number, number, number, number, string][] = [
       })))}></script>
     </section>
   )}
+
+  <JourneyClosing programCount={programs.length} memberCount={totalMembers} documentedCount={documented.length} />
 
   <!-- ============ KOMENTAR ============ -->
   <!-- visitor comments: the form posts to the worker (/api/komentar, worker/index.ts), the list loads from it
@@ -631,7 +632,7 @@ const DECOR: [number, number, number, number, string][] = [
 
         <!-- left: site links -->
         <nav aria-label="Navigasi footer" class="grid grid-cols-2 gap-8 lg:order-1 lg:max-w-md">
-          {[nav.slice(0, 4), nav.slice(4)].map((col, i) => (
+          {[nav.slice(0, Math.ceil(nav.length / 2)), nav.slice(Math.ceil(nav.length / 2))].map((col, i) => (
             <div>
               <p class="text-sm font-semibold text-ice">{i === 0 ? "Jelajahi" : "Program"}</p>
               <ul class="mt-4 space-y-2.5 text-[0.82rem] text-mist/75">

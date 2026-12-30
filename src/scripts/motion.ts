@@ -33,4 +33,6 @@ export function initMotion() {
     yPercent: -12, ease: "none",
     scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: 0.65 },
   });
+  const closing = document.querySelector<HTMLElement>("[data-closing]");
+  if (closing) gsap.fromTo(closing.querySelector(".closing-emblem"), { scale: 0.75, rotation: -10, y: 36 }, { scale: 1, rotation: 0, y: 0, ease: "none", scrollTrigger: { trigger: closing, start: "top bottom", end: "center center", scrub: 0.7 } });
 }

@@ -17,7 +17,10 @@ export const nav = [
   { label: "Anggota", href: "#anggota" },
   { label: "Proker", href: "#proker" },
   { label: "Pemaparan", href: "#pemaparan" },
+  { label: "Timeline", href: "#timeline" },
   { label: "Dokumentasi", href: "#dokumentasi" },
+  { label: "Capaian", href: "#capaian" },
+  { label: "Penutup", href: "#penutup" },
   { label: "Komentar", href: "#komentar" },
 ];
 

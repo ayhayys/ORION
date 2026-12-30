@@ -89,3 +89,5 @@ export async function getDocs() {
 
 export const formatDate = (d: Date) =>
   d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+
+export const isPlaceholderCover = (alt?: string) => /coming\s*soon|segera\s*hadir|placeholder/i.test(alt ?? "");

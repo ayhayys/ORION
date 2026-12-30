@@ -1,0 +1,34 @@
+---
+import { Image } from "astro:assets";
+import { site } from "../../data/content";
+import emblem from "../../assets/emblem.png";
+interface Props { programCount: number; memberCount: number; documentedCount: number }
+const { programCount, memberCount, documentedCount } = Astro.props;
+---
+<section id="capaian" class="journey-results" aria-labelledby="results-heading">
+  <div class="journey-section-inner">
+    <div class="journey-section-heading">
+      <div><p class="label text-accent" data-reveal>Pelaporan kegiatan</p><h2 id="results-heading" class="display journey-display" data-reveal>Capaian dan <em class="text-accent">evaluasi.</em></h2></div>
+      <p class="journey-intro text-ink/70" data-reveal>Ringkasan data yang tersedia di website ORION. Angka berikut belum merupakan pengukuran dampak kegiatan.</p>
+    </div>
+    <dl class="results-metrics">
+      <div data-reveal><dt>Anggota ORION</dt><dd>{memberCount}</dd></div>
+      <div data-reveal><dt>Program dirancang</dt><dd>{programCount}</dd></div>
+      <div data-reveal><dt>Entri dengan dokumentasi</dt><dd>{documentedCount}</dd></div>
+    </dl>
+    <div class="results-notes">
+      <div><h3>Realisasi</h3><p>Bandingkan jadwal dan target program dengan kegiatan yang benar-benar dilaksanakan.</p></div>
+      <div><h3>Umpan balik</h3><p>Catat pengalaman, masukan, kendala, dan manfaat berdasarkan evaluasi bersama warga serta mitra.</p></div>
+      <div><h3>Keberlanjutan</h3><p>Diskusikan pemeliharaan fasilitas dan tindak lanjut program sebelum penutupan KKM.</p></div>
+    </div>
+  </div>
+</section>
+<section id="penutup" class="journey-closing" data-closing aria-labelledby="closing-heading">
+  <div class="closing-visual"><Image src={emblem} width={620} alt="Emblem ORION" class="closing-emblem" /></div>
+  <div class="closing-copy">
+    <p class="label" data-reveal>{site.village} · {site.city}</p>
+    <h2 id="closing-heading" class="display" data-reveal>Terima kasih<span>.</span></h2>
+    <p data-reveal>Untuk warga, mitra, pembimbing, dan semua yang berjalan bersama ORION.</p>
+    <div class="journey-hero-actions" data-reveal><a href="#komentar" class="journey-primary">Kesan & pesan <span aria-hidden="true">↓</span></a><a href="#beranda" class="journey-secondary">Kembali ke awal <span aria-hidden="true">↑</span></a></div>
+  </div>
+</section>
