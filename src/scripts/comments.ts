@@ -5,6 +5,7 @@ type Comment = { id: number; name: string; body: string; createdAt: number; avat
 
 const API = "/api/komentar";
 const BODY_MAX = 1000;
+const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
 // draws the image onto a canvas at most `max` px on its long side (or a centred square) and encodes it
 async function shrink(file: File, max: number, square: boolean, quality: number): Promise<Blob> {
@@ -145,13 +146,17 @@ export function initComments(root: HTMLElement) {
     try {
       const res = await fetch(API, { method: "POST", body: data });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.error || "Komentar gagal dikirim. Coba lagi.");
-      if (out.comment) {
-        empty.hidden = true;
-        list.prepend(card(out.comment, true));
-        total += 1;
-        showTotal();
+      if (localPreview && (res.status === 404 || !res.headers.get("content-type")?.includes("application/json"))) {
+        throw new Error("Komentar belum aktif di preview statis. Gunakan server Worker untuk mengujinya.");
       }
+      if (!res.ok) throw new Error(out.error || "Komentar gagal dikirim. Coba lagi.");
+      // A static server may return an HTML page with HTTP 200; this is not a
+      // successful submission. Never clear the form unless the API confirms it.
+      if (!out.comment || typeof out.comment.id !== "number") throw new Error("Server belum mengonfirmasi komentar. Coba lagi.");
+      empty.hidden = true;
+      list.prepend(card(out.comment, true));
+      total += 1;
+      showTotal();
       resetForm();
       say("Terima kasih! Komentarmu sudah tampil di bawah.", "ok");
     } catch (err) {
@@ -212,6 +217,7 @@ export function initComments(root: HTMLElement) {
       loadError.hidden = true;
       showTotal();
     } catch {
+      if (localPreview) loadError.textContent = "Komentar tidak tersedia di preview statis. Gunakan server Worker untuk pengujian.";
       loadError.hidden = list.children.length > 0;
     } finally {
       loading = false;

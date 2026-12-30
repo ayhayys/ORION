@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createRenderer } from "./emblem-parts";
+import { createRenderer } from "./scene-renderer";
 
 const materials = {
   navy: new THREE.MeshStandardMaterial({ color: 0x183758, roughness:.54, metalness:.22 }),
@@ -11,12 +11,12 @@ const materials = {
   silver: new THREE.MeshStandardMaterial({ color: 0xc9dae7, roughness:.24, metalness:.68 }),
 };
 type Material = keyof typeof materials;
-function mesh(group: THREE.Group, geometry: THREE.BufferGeometry, material: Material, x: number, y: number, z: number) {
+function mesh(group: THREE.Object3D, geometry: THREE.BufferGeometry, material: Material, x: number, y: number, z: number) {
   const object = new THREE.Mesh(geometry, materials[material]);
   object.position.set(x,y,z); group.add(object); return object;
 }
 const box = (g:THREE.Group,w:number,h:number,d:number,m:Material,x=0,y=0,z=0) => mesh(g,new THREE.BoxGeometry(w,h,d),m,x,y,z);
-const cylinder = (g:THREE.Group,r:number,h:number,m:Material,x=0,y=0,z=0) => mesh(g,new THREE.CylinderGeometry(r,r,h,40),m,x,y,z);
+const cylinder = (g:THREE.Object3D,r:number,h:number,m:Material,x=0,y=0,z=0) => mesh(g,new THREE.CylinderGeometry(r,r,h,40),m,x,y,z);
 
 const builders: Record<string, (g: THREE.Group) => void> = {
   "jelajah-bersih": (g) => {
@@ -91,51 +91,99 @@ const builders: Record<string, (g: THREE.Group) => void> = {
   },
 };
 
-export function mountProgramWorld(stage:HTMLElement, section:HTMLElement) {
-  const host=stage.querySelector<HTMLElement>("[data-program-world]")!;
-  const renderer=createRenderer(host);
-  if(!renderer) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(35,1,.1,40);
-  scene.add(new THREE.HemisphereLight(0xe0efff,0x183758,2.3));
-  const key=new THREE.DirectionalLight(0xf3f8ff,3.3); key.position.set(-4,6,6); scene.add(key);
-  const rim=new THREE.DirectionalLight(0x79b5f0,2.4); rim.position.set(3,3,-4); scene.add(rim);
-  const stageBase=new THREE.Group();
-  cylinder(stageBase,1.8,.18,"navy",0,-.08,0);
-  cylinder(stageBase,1.79,.028,"mist",0,.026,0);
-  scene.add(stageBase);
-  const cache=new Map<string, THREE.Group>();
-  const orbit={progress:0,offset:0};
-  let model:THREE.Group|undefined, current="";
-  function render(){
-    const a=.53 + orbit.progress*.75 + orbit.offset;
-    camera.position.set(Math.sin(a)*6.9,3.7,Math.cos(a)*6.9);
-    camera.lookAt(0,.65,0); renderer!.render(scene,camera);
+export function mountProgramWorld(stage: HTMLElement, section: HTMLElement, motion: MediaQueryList) {
+  const host = stage.querySelector<HTMLElement>("[data-program-world]")!;
+  const created = createRenderer(host);
+  if (!created) return;
+  const renderer = created;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, .1, 30);
+  scene.add(new THREE.HemisphereLight(0xe0efff, 0x183758, 1.65));
+  const key = new THREE.DirectionalLight(0xf3f8ff, 3.1);
+  key.position.set(-4, 6, 6);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x79b5f0, 2.35);
+  rim.position.set(3, 3, -4);
+  scene.add(rim);
+  const plinth = cylinder(scene, 1, .11, "navy", 0, -.055, 0);
+
+  const models = new Map<string, { group: THREE.Group; bounds: THREE.Sphere }>();
+  const orbit = { progress: 0, offset: 0 };
+  const entrance = { progress: 1 };
+  let active: { group: THREE.Group; bounds: THREE.Sphere } | undefined;
+  let current = "";
+  let visible = false;
+  let requested = 0;
+
+  function render() {
+    requested = 0;
+    if (!active || !visible || !motion.matches || host.hasAttribute("data-webgl-lost")) return;
+    const { center, radius } = active.bounds;
+    const arc = .33 + orbit.progress * .38 + orbit.offset;
+    const lens = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect);
+    const distance = radius * 1.18 / lens;
+    const height = center.y * .88;
+    camera.position.set(Math.sin(arc) * distance, height + distance * .32, Math.cos(arc) * distance);
+    camera.lookAt(center.x, height, center.z);
+    active.group.scale.setScalar(.86 + .14 * entrance.progress);
+    active.group.rotation.y = -.24 * (1 - entrance.progress);
+    renderer.render(scene, camera);
+    stage.setAttribute("data-world-ready", "");
   }
-  function resize(){
-    if(!host.clientWidth||!host.clientHeight)return;
-    renderer!.setSize(host.clientWidth,host.clientHeight,false);
-    camera.aspect=host.clientWidth/host.clientHeight; camera.fov=camera.aspect<.95?43:35; camera.updateProjectionMatrix(); render();
+
+  function schedule() {
+    if (visible && motion.matches && !requested && !host.hasAttribute("data-webgl-lost")) {
+      requested = requestAnimationFrame(render);
+    }
   }
-  function show(id:string){
-    if(id===current)return;
-    current=id;
-    if(model){gsap.killTweensOf(model.scale);gsap.killTweensOf(model.rotation);scene.remove(model);}
-    let next=cache.get(id);
-    if(!next){next=new THREE.Group(); (builders[id]??((g:THREE.Group)=>box(g,1.1,1.1,1.1,"blue",0,.61,0)))(next); cache.set(id,next);}
-    model=next; scene.add(next);
-    next.scale.setScalar(.76); next.rotation.y=-.38;
-    gsap.to(next.scale,{x:1,y:1,z:1,duration:.65,ease:"power3.out",onUpdate:render});
-    gsap.to(next.rotation,{y:.08,duration:.8,ease:"power3.out",onUpdate:render});
-    stage.dataset.worldReady=""; render();
+
+  function resize() {
+    const width = host.clientWidth, height = host.clientHeight;
+    if (!width || !height || !motion.matches) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.fov = camera.aspect < .95 ? 43 : 35;
+    camera.updateProjectionMatrix();
+    schedule();
   }
-  new ResizeObserver(resize).observe(host); resize();
+
+  function show(id: string) {
+    if (id === current) return;
+    current = id;
+    if (active) scene.remove(active.group);
+    let model = models.get(id);
+    if (!model) {
+      const group = new THREE.Group();
+      const build = builders[id];
+      if (build) build(group);
+      else box(group, 1.1, 1.1, 1.1, "blue", 0, .61, 0);
+      model = { group, bounds: new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere()) };
+      models.set(id, model);
+    }
+    active = model;
+    scene.add(model.group);
+    const baseSize = Math.min(1.18, model.bounds.radius * .68);
+    plinth.scale.set(baseSize, 1, baseSize);
+    gsap.fromTo(entrance, { progress: .15 }, { progress: 1, duration: .5, ease: "power3.out", overwrite: true, onUpdate: schedule });
+    schedule();
+  }
+
+  new ResizeObserver(resize).observe(host);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) resize();
+  }).observe(host);
+  motion.addEventListener("change", resize);
+  renderer.domElement.addEventListener("webglcontextrestored", resize);
   gsap.registerPlugin(ScrollTrigger);
-  gsap.to(orbit,{progress:1,ease:"none",onUpdate:render,scrollTrigger:{trigger:section,start:"top bottom",end:"bottom top",scrub:.65}});
-  host.addEventListener("pointermove",event=>{
-    const rect=host.getBoundingClientRect(); gsap.to(orbit,{offset:((event.clientX-rect.left)/rect.width-.5)*.22,duration:.45,overwrite:"auto",onUpdate:render});
+  gsap.to(orbit, { progress: 1, ease: "none", onUpdate: schedule,
+    scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: .55 } });
+  host.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const rect = host.getBoundingClientRect();
+    gsap.to(orbit, { offset: ((event.clientX - rect.left) / rect.width - .5) * .2, duration: .45, overwrite: "auto", onUpdate: schedule });
   });
-  host.addEventListener("pointerleave",()=>gsap.to(orbit,{offset:0,duration:.45,overwrite:"auto",onUpdate:render}));
+  host.addEventListener("pointerleave", () =>
+    gsap.to(orbit, { offset: 0, duration: .4, overwrite: "auto", onUpdate: schedule }));
   return { show };
 }

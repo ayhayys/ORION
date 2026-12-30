@@ -1,6 +1,4 @@
-// Shared 3D building blocks for the ORION emblem: renderer setup, lights and
-// the emblem itself. Every traced shape becomes its own mesh, so the pieces
-// can drift apart (hero) or be fully taken apart (logo anatomy section).
+// Every traced shape is a separate mesh so the emblem can come apart.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import emblem from "../data/emblem.json";
@@ -48,30 +46,14 @@ export function glowTexture() {
   return t;
 }
 
-/** Canvas + renderer appended to `host`, or null when WebGL is unavailable. */
-export function createRenderer(host: HTMLElement) {
-  const canvas = document.createElement("canvas");
-  canvas.className = "absolute inset-0 h-full w-full";
-  canvas.setAttribute("aria-hidden", "true");
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  } catch {
-    return null;
-  }
-  host.appendChild(canvas);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  return renderer;
-}
-
 /** Scene with soft studio reflections and the key / rim / under lights. */
 export function createStage(renderer: THREE.WebGLRenderer) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
   scene.environmentIntensity = 0.3;
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
   const key = new THREE.DirectionalLight(0xffffff, 1.3);
@@ -100,7 +82,7 @@ const FACE_COLOR = 0x5c5c5c;
 const FACE_GLOW = 0.72;
 
 /** One mesh per traced shape; materials are shared per piece so a piece can be dimmed as a whole. */
-export function buildEmblem(renderer: THREE.WebGLRenderer) {
+export function buildEmblem(renderer: THREE.WebGLRenderer, onTextureLoad?: () => void) {
   const group = new THREE.Group();
   const loader = new THREE.TextureLoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -110,7 +92,7 @@ export function buildEmblem(renderer: THREE.WebGLRenderer) {
   for (const p of emblem.pieces) {
     let mats = materials.get(p.name);
     if (!mats) {
-      const tex = loader.load(p.texture);
+      const tex = loader.load(p.texture, onTextureLoad);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = maxAniso;
       tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;

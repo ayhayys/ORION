@@ -2,10 +2,9 @@
 // emblem comes apart into its five pieces, then each piece is spotlighted in
 // turn with its meaning. Labels are HTML pinned to projected 3D anchor points.
 import * as THREE from "three";
-import { buildEmblem, createRenderer, createStage, type PieceName } from "./emblem-parts";
+import { buildEmblem, createStage, type PieceName } from "./emblem-parts";
+import { createRenderer } from "./scene-renderer";
 
-// scroll stages: 0 intro, 1 take apart, 2..6 one piece each, 7 all together
-const STAGES = 8;
 const FOCUS_ORDER: PieceName[] = ["api", "pena", "lingkaran", "sayap", "api-pendamping"];
 
 // how each piece moves when taken apart (emblem units; emblem height = 2)
@@ -31,60 +30,33 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function mountAnatomy(section: HTMLElement) {
+export function mountAnatomy(section: HTMLElement, motion: MediaQueryList) {
   const host = section.querySelector<HTMLElement>("[data-anatomy-canvas]")!;
-  const labels = [...section.querySelectorAll<HTMLElement>("[data-label]")];
+  const labels = [...section.querySelectorAll<HTMLButtonElement>("[data-label]")];
   const steps = [...section.querySelectorAll<HTMLElement>("[data-step]")];
   const ticks = [...section.querySelectorAll<HTMLElement>("[data-tick]")];
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // ---------- scroll progress through the sticky section ----------
-  let progress = 0;
-  let shown = 0; // eased progress, so ordinary scrolling animates smoothly (label clicks snap it)
-  const readProgress = () => {
-    const r = section.getBoundingClientRect();
-    const run = r.height - innerHeight;
-    progress = run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0;
-  };
-  const scrollToStage = (stage: number) => {
-    const top = section.getBoundingClientRect().top + scrollY;
-    const run = section.offsetHeight - innerHeight;
-    // jump straight there (no smooth scroll through the stages in between: lighter on phones);
-    // "instant" also overrides the page's scroll-behavior: smooth
-    scrollTo({ top: top + ((stage + 0.5) / STAGES) * run, behavior: "instant" as ScrollBehavior });
-  };
-  labels.forEach((el) => el.addEventListener("click", () => {
-    const k = FOCUS_ORDER.indexOf(el.dataset.label as PieceName);
-    if (!reduced) {
-      scrollToStage(2 + k);
-      // land on the piece at once: skip the eased catch-up that would animate through the pieces between
-      readProgress();
-      shown = progress;
-    }
-    else section.scrollIntoView(); // reduced motion: everything is already laid out in place
-  }));
+  const created = createRenderer(host);
+  if (!created) return;
+  const renderer = created;
+  const { domElement: canvas } = renderer;
 
   let activeStep = -1;
-  const setStep = (i: number) => {
-    if (i === activeStep) return;
-    activeStep = i;
-    steps.forEach((s, j) => s.toggleAttribute("data-active", j === i));
-    ticks.forEach((t, j) => t.toggleAttribute("data-active", j <= i));
-  };
-
-  // ---------- 3D ----------
-  const renderer = createRenderer(host);
-  if (!renderer) {
-    section.classList.add("no-webgl");
-    return;
+  function readStep() {
+    const line = innerHeight * .48;
+    let active = 0;
+    for (let i = 1; i < steps.length && steps[i].getBoundingClientRect().top <= line; i++) active = i;
+    if (active !== activeStep) {
+      activeStep = active;
+      ticks.forEach((tick, i) => tick.toggleAttribute("data-active", i <= active));
+    }
+    return active + .5;
   }
-  const fallback = section.querySelector<HTMLElement>("[data-anatomy-fallback]");
-  if (fallback) fallback.style.opacity = "0";
+
   const { scene, under } = createStage(renderer);
   under.intensity = 4;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   const rig = new THREE.Group();
-  const { group, parts, setBrightness } = buildEmblem(renderer);
+  const { group, parts, setBrightness } = buildEmblem(renderer, schedule);
   rig.add(group);
   scene.add(rig);
 
@@ -98,7 +70,7 @@ export function mountAnatomy(section: HTMLElement) {
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
-    renderer!.setSize(w, h, false);
+    renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // fit the taken-apart emblem (≈3.4 wide, ≈3.2 tall)
     const viewH = Math.max(4.4, 3.9 / camera.aspect);
@@ -106,33 +78,41 @@ export function mountAnatomy(section: HTMLElement) {
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
   }
-  resize();
-  new ResizeObserver(resize).observe(host);
-
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   host.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
     const r = host.getBoundingClientRect();
     pointer.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointer.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+    schedule();
   });
-  host.addEventListener("pointerleave", () => { pointer.tx = pointer.ty = 0; });
+  host.addEventListener("pointerleave", () => {
+    pointer.tx = pointer.ty = 0;
+    schedule();
+  });
 
   const v = new THREE.Vector3();
-  const clock = new THREE.Clock();
+  let stage = readStep();
+  let targetStage = stage;
+  let previousTime = performance.now();
+  let visible = false;
+  let enabled = false;
+  let requested = 0;
 
-  let near = false;
-  new IntersectionObserver(([e]) => { near = e.isIntersecting; }, { rootMargin: "200px" }).observe(section);
+  function schedule() {
+    if (enabled && visible && !requested) {
+      previousTime = performance.now();
+      requested = requestAnimationFrame(frame);
+    }
+  }
 
-  function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
-    readProgress();
-    shown += (progress - shown) * (reduced ? 1 : Math.min(1, dt * 7));
-    // reduced motion: hold the taken-apart overview
-    const stage = reduced ? 1.5 : shown * STAGES;
-    setStep(Math.min(STAGES - 1, Math.floor(reduced ? 1 : stage)));
+  function frame(time: number) {
+    requested = 0;
+    const dt = Math.max(1 / 120, Math.min((time - previousTime) / 1000, .05));
+    previousTime = time;
+    stage += (targetStage - stage) * Math.min(1, dt * 12);
 
-    const explode = smooth(0.5, 1.7, stage);
+    const explode = smooth(0.5, 1.65, stage) * (1 - smooth(6.65, 7.5, stage));
     const weights = FOCUS_ORDER.map((_, k) => 1 - smooth(0.32, 0.62, Math.abs(stage - (2.5 + k))));
     const anyFocus = Math.max(...weights);
 
@@ -150,9 +130,10 @@ export function mountAnatomy(section: HTMLElement) {
 
     pointer.x += (pointer.tx - pointer.x) * 0.06;
     pointer.y += (pointer.ty - pointer.y) * 0.06;
-    const idle = reduced ? 0 : Math.sin(t * 0.4) * 0.05;
-    rig.rotation.y += ((-0.5 * explode + pointer.x * 0.3 + idle) - rig.rotation.y) * 0.1;
-    rig.rotation.x += ((0.16 * explode + pointer.y * 0.15) - rig.rotation.x) * 0.1;
+    const rotationY = -0.5 * explode + pointer.x * 0.3;
+    const rotationX = 0.16 * explode + pointer.y * 0.15;
+    rig.rotation.y += (rotationY - rig.rotation.y) * 0.1;
+    rig.rotation.x += (rotationX - rig.rotation.x) * 0.1;
     rig.position.y = -0.08 * explode;
     rig.updateMatrixWorld(true);
 
@@ -170,15 +151,75 @@ export function mountAnatomy(section: HTMLElement) {
       el.toggleAttribute("data-flip", flip);
       el.style.transform = `translate(${sx}px, ${sy}px)${flip ? " translateX(-100%)" : ""}`;
       const k = FOCUS_ORDER.indexOf(name);
-      el.style.opacity = String(explode * (1 - anyFocus * 0.6 + weights[k] * 0.6));
-      el.toggleAttribute("data-active", weights[k] > 0.5);
-      el.tabIndex = explode > 0.5 ? 0 : -1;
+      const active = weights[k] > 0.5;
+      el.style.opacity = String(explode * (active ? weights[k] : 0));
+      el.toggleAttribute("data-active", active);
+      el.inert = !active;
+      el.tabIndex = active ? 0 : -1;
     });
 
-    renderer!.render(scene, camera);
+    renderer.render(scene, camera);
+    if (enabled && visible && (
+      Math.abs(stage - targetStage) > .002 ||
+      Math.abs(pointer.x - pointer.tx) + Math.abs(pointer.y - pointer.ty) > .01 ||
+      Math.abs(rig.rotation.y - rotationY) + Math.abs(rig.rotation.x - rotationX) > .004
+    )) requested = requestAnimationFrame(frame);
   }
 
-  section.dataset.animated = "";
-  resize();
-  renderer.setAnimationLoop(() => { if (near) frame(); });
+  const refresh = () => {
+    enabled = motion.matches && !host.hasAttribute("data-webgl-lost");
+    section.toggleAttribute("data-animated", enabled);
+    canvas.hidden = !enabled;
+    if (!visible || !enabled) {
+      cancelAnimationFrame(requested);
+      requested = 0;
+    }
+    if (!enabled) {
+      const focusedStep = steps.find((step) => step.dataset.step && labels.some(
+        (label) => label === document.activeElement && label.dataset.label === step.dataset.step,
+      ));
+      labels.forEach((label) => { label.inert = true; label.tabIndex = -1; });
+      focusedStep?.focus({ preventScroll: true });
+    } else if (visible) {
+      resize();
+      stage = targetStage = readStep();
+      schedule();
+    }
+  };
+  try {
+    resize();
+    frame(previousTime);
+    refresh();
+  } catch {
+    renderer.dispose();
+    canvas.remove();
+    delete section.dataset.animated;
+    return;
+  }
+
+  labels.forEach((label) => label.addEventListener("click", () => {
+    const step = steps.find((item) => item.dataset.step === label.dataset.label);
+    step?.focus({ preventScroll: true });
+    step?.scrollIntoView({ behavior: "instant" });
+  }));
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  }).observe(host);
+  new ResizeObserver(() => {
+    if (visible && enabled) {
+      resize();
+      targetStage = readStep();
+      schedule();
+    }
+  }).observe(host);
+  addEventListener("scroll", () => {
+    if (visible && enabled) {
+      targetStage = readStep();
+      schedule();
+    }
+  }, { passive: true });
+  motion.addEventListener("change", refresh);
+  canvas.addEventListener("webglcontextlost", refresh);
+  canvas.addEventListener("webglcontextrestored", refresh);
 }

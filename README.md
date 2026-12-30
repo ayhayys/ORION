@@ -8,6 +8,7 @@ Stack: Astro + Tailwind CSS + GSAP + Three.js.
 ```sh
 npm ci
 npm run dev -- --background    # http://localhost:4321
+npm run check:source            # verifikasi referensi konten dan aset sebelum build
 npm run build                  # hasil statis di dist/
 npm run check:immersive         # verifikasi HTML hasil build
 ```
@@ -19,16 +20,29 @@ bagian: tentang, filosofi, lokasi, anggota, program, timeline, dokumentasi, capa
 penutup, dan komentar.
 
 Jika menjalankan Node di WSL dengan project di `/mnt/c/`, Vite mungkin tidak
-mendeteksi perubahan yang ditulis dari Windows. Hentikan server lama dan aktifkan
-polling hanya selama sesi review (polling dapat menambah beban CPU):
+mendeteksi perubahan yang ditulis dari Windows. Polling sekarang aktif otomatis
+untuk project pada drive yang di-mount oleh WSL (atur `ORION_POLL=0` untuk menonaktifkannya).
+Hentikan server lama ketika mengganti branch atau meninjau perubahan besar:
 
 ```sh
 cd /mnt/c/Users/dian/Documents/KKM/ORION
 git switch immersive-web
 npm run astro -- dev stop
-ORION_POLL=1 npm run dev -- --background
+npm run dev -- --background
 npm run check:immersive -- http://localhost:4321/
 ```
+
+Untuk review produksi yang bebas dari cache dev server, gunakan port berbeda:
+
+```sh
+npm run build
+npm run check:immersive
+npm run preview -- --port 4322
+# Buka http://localhost:4322/ dan refresh halaman.
+```
+
+Preview Astro hanya menyajikan situs statis. Pengiriman komentar harus diuji
+dengan Worker Cloudflare lokal (`npx wrangler dev --local`) atau di situs yang sudah deploy.
 
 Periksa desktop dan HP, navigasi menu, pilihan anggota, tautan setiap proker, peta,
 serta tampilan tanpa WebGL atau dengan reduced motion. Scroll tetap native;
@@ -55,6 +69,7 @@ anggota berasal dari konten, bukan angka dampak yang dikarang.
 | `src/components/immersive/`, `src/styles/immersive.css` | Halaman scrollytelling, layout, dan fallback |
 | `src/scripts/program-world.ts`, `src/scripts/location-relief.ts` | Ilustrasi objek program dan relief 3D |
 | `scripts/check-immersive.mjs` | Smoke test HTML hasil build atau dev server |
+| `scripts/check-source.mjs` | Pemeriksaan awal referensi konten dan aset tanpa menjalankan dev server |
 | `src/data/emblem.json`, `public/emblem/` | Bentuk dan tekstur potongan logo (dibuat otomatis) |
 | `scripts/trace-logo.py` | Mengubah potongan logo PNG menjadi data 3D |
 

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createRenderer } from "./emblem-parts";
+import { createRenderer } from "./scene-renderer";
 
 const height = (x: number, z: number) => {
   const bump = (cx: number, cz: number, w: number, h: number) => h * Math.exp(-((x-cx)**2 + (z-cz)**2) / w);
@@ -9,11 +9,10 @@ const height = (x: number, z: number) => {
   return 0.06 + edge * (bump(-3,-2,7,2.2) + bump(3,-1.8,5,2.8) + bump(4,2,4,0.75) + 0.11*Math.sin(x*1.9)*Math.cos(z*2));
 };
 
-export function mountRelief(root: HTMLElement) {
+export function mountRelief(root: HTMLElement, preference: MediaQueryList) {
   const host = root.querySelector<HTMLElement>("[data-relief-world]")!;
   const renderer = createRenderer(host);
   if (!renderer) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
   scene.add(new THREE.HemisphereLight(0xc8e6ff, 0x173058, 2.2));
@@ -60,7 +59,9 @@ export function mountRelief(root: HTMLElement) {
   scene.add(trees);
 
   const motion = { progress: 0 };
+  let visible = false;
   function render() {
+    if (!visible || !preference.matches || host.hasAttribute("data-webgl-lost")) return;
     const angle = 0.88 - motion.progress * 0.64;
     const distance = 17.5 - motion.progress * 1.8;
     camera.position.set(Math.sin(angle)*distance, 9.2-motion.progress*1.7, Math.cos(angle)*distance);
@@ -75,7 +76,17 @@ export function mountRelief(root: HTMLElement) {
     camera.updateProjectionMatrix();
     render();
   }
-  resize(); new ResizeObserver(resize).observe(host);
+  new ResizeObserver(resize).observe(host);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) resize();
+  }).observe(root);
+  preference.addEventListener("change", () => {
+    renderer.domElement.hidden = !preference.matches;
+    root.toggleAttribute("data-relief-ready", preference.matches);
+    if (preference.matches) resize();
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", resize);
   gsap.registerPlugin(ScrollTrigger);
   gsap.to(motion, { progress:1, ease:"none", onUpdate:render, scrollTrigger:{ trigger:root,start:"top bottom",end:"bottom top",scrub:.75 } });
   root.setAttribute("data-relief-ready", "");

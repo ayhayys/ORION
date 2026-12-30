@@ -37,16 +37,19 @@ const count = String(details.length).padStart(2, "0");
       <div><p class="label journey-kicker">{pageText.pemaparan.label}</p><h2 class="display journey-display">{pageText.pemaparan.title} <em>{pageText.pemaparan.titleAccent}</em></h2></div>
       <p class="journey-intro">{pageText.pemaparan.desc}</p>
     </div>
-    <div class="program-layout" data-program-layout>
-      <aside class="program-stage" data-program-stage aria-label="Ilustrasi visual program yang sedang dibaca">
-        <div class="program-stage-meta"><span data-stage-counter>{first.no} / {count}</span><span data-stage-tag>{first.tag}</span></div>
+    <div class="program-layout">
+      <aside class="program-stage" data-program-stage aria-hidden="true">
+        <div class="program-stage-meta"><span data-stage-counter></span><span data-stage-tag></span></div>
         <div class="program-world" data-program-world>
-          <div class="program-stage-fallback" data-stage-fallback><span class="display" data-stage-title>{first.name}</span></div>
+          <div class="program-stage-fallback" data-stage-fallback><span class="display" data-stage-title>Program ORION</span></div>
         </div>
-        <div class="program-stage-caption"><span>Ilustrasi objek program</span><span>Gulir untuk menjelajah ↘</span></div>
+        <div class="program-stage-caption">Ilustrasi objek program</div>
       </aside>
       <div class="program-story">
-        {details.map((p) => <article id={`program-${p.id}`} class="program-chapter" data-program-item data-model={p.id} data-title={p.name} data-tag={p.tag} data-number={p.no} aria-labelledby={`heading-${p.id}`}>
+        {details.map((p, index) => {
+          const previous = details[index - 1];
+          const next = details[index + 1];
+          return <article id={`program-${p.id}`} class="program-chapter" tabindex="-1" data-program-item data-model={p.id} data-title={p.name} data-tag={p.tag} data-number={p.no} aria-labelledby={`heading-${p.id}`}>
           <p class="program-chapter-tag"><span>{p.no} / {count}</span><span>{p.tag}</span></p>
           <h3 id={`heading-${p.id}`} class="display program-chapter-title">{p.name}<span>.</span></h3>
           {p.subtitle && <p class="program-subtitle">{p.subtitle}</p>}
@@ -59,7 +62,12 @@ const count = String(details.length).padStart(2, "0");
           </dl>}
           {p.activities.length > 0 && <div class="program-activities"><h4>Rangkaian kegiatan</h4><ol>{p.activities.map((activity) => <li>{activity}</li>)}</ol></div>}
           {p.impact && <div class="program-impact"><h4>Dampak yang diharapkan</h4><p>{p.impact}</p></div>}
-        </article>)}
+          {(previous || next) && <nav class="program-chapter-nav" aria-label={`Chapter di sekitar ${p.name}`}>
+            {previous && <a rel="prev" href={`#program-${previous.id}`}>‹ <span>{previous.name}</span></a>}
+            {next && <a rel="next" href={`#program-${next.id}`}><span>{next.name}</span> ›</a>}
+          </nav>}
+        </article>;
+        })}
       </div>
     </div>
     <div class="program-end"><p class="display">{pageText.proker.ctaText}</p><a class="journey-primary" href="#dokumentasi">{pageText.proker.ctaButton} <span aria-hidden="true">↘</span></a></div>
@@ -68,35 +76,65 @@ const count = String(details.length).padStart(2, "0");
 
 <script>
   const root = document.querySelector<HTMLElement>("[data-program-journey]");
-  if (root && matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)").matches) {
+  if (root) {
+    const desktop = matchMedia("(min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)");
     const items = Array.from(root.querySelectorAll<HTMLElement>("[data-program-item]"));
     const stage = root.querySelector<HTMLElement>("[data-program-stage]")!;
-    const layout = root.querySelector<HTMLElement>("[data-program-layout]")!;
-    let current = items[0];
-    let world: { show: (id: string) => void } | undefined;
+    const counter = stage.querySelector("[data-stage-counter]")!;
+    const category = stage.querySelector("[data-stage-tag]")!;
+    const title = stage.querySelector("[data-stage-title]")!;
+    let current: HTMLElement | undefined;
+    let world: ReturnType<typeof import("../../scripts/program-world").mountProgramWorld>;
+    let near = false, loading = false, attempted = false, pending = false;
     const select = (item: HTMLElement) => {
+      if (item === current) return;
       current = item;
-      stage.querySelector("[data-stage-counter]")!.textContent = `${item.dataset.number} / ${String(items.length).padStart(2, "0")}`;
-      stage.querySelector("[data-stage-tag]")!.textContent = item.dataset.tag ?? "";
-      stage.querySelector("[data-stage-title]")!.textContent = item.dataset.title ?? "";
+      counter.textContent = `${item.dataset.number} / ${String(items.length).padStart(2, "0")}`;
+      category.textContent = item.dataset.tag ?? "";
+      title.textContent = item.dataset.title ?? "";
       if (item.dataset.model) world?.show(item.dataset.model);
     };
-    layout.dataset.enhanced = "";
-    const spy = new IntersectionObserver((entries) => {
-      const active = entries.find((entry) => entry.isIntersecting);
-      if (active) select(active.target as HTMLElement);
-    }, { rootMargin: "-46% 0px -46% 0px" });
-    items.forEach((item) => spy.observe(item));
-    const load = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting) return;
-      load.disconnect();
+    // Pick the chapter crossing the reading line, even after a fast scroll,
+    // resize, deep link or jumping several chapters with the navigation.
+    const update = () => {
+      pending = false;
+      if (!desktop.matches || !near || !items.length) return;
+      const line = innerHeight * .47;
+      let active = items[0];
+      for (const item of items) {
+        if (item.getBoundingClientRect().top > line) break;
+        active = item;
+      }
+      select(active);
+    };
+    const schedule = () => {
+      if (!pending && desktop.matches && near) {
+        pending = true;
+        requestAnimationFrame(update);
+      }
+    };
+    const enhance = async () => {
+      schedule();
+      if (!desktop.matches || !near || attempted || loading) return;
+      loading = true;
       try {
         const { mountProgramWorld } = await import("../../scripts/program-world");
-        world = mountProgramWorld(stage, root);
-        if (world && current.dataset.model) world.show(current.dataset.model);
-        else delete layout.dataset.enhanced;
-      } catch { delete layout.dataset.enhanced; }
+        if (!desktop.matches || !near) return;
+        attempted = true;
+        world = mountProgramWorld(stage, root, desktop);
+        if (world && current?.dataset.model) world.show(current.dataset.model);
+      } catch { attempted = true; /* Keep the stable stage and its readable fallback. */ }
+      finally { loading = false; }
+    };
+    const load = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      if (near) void enhance();
     }, { rootMargin: "250px" });
     load.observe(root);
+    desktop.addEventListener("change", () => void enhance());
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    addEventListener("hashchange", schedule);
+    void enhance();
   }
 </script>

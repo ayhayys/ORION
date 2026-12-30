@@ -16,15 +16,30 @@ import { site } from "../../data/content";
 
 <script>
   const relief = document.querySelector<HTMLElement>("[data-location-relief]");
-  if (relief && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const observer = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
+  if (relief) {
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    let near = false;
+    let started = false;
+    async function start() {
+      if (!near || !motion.matches || started) return;
+      started = true;
       try {
         const { mountRelief } = await import("../../scripts/location-relief");
-        mountRelief(relief);
-      } catch { /* the real map and static illustration remain available */ }
+        if (!near || !motion.matches) {
+          started = false;
+          return;
+        }
+        mountRelief(relief!, motion);
+      } catch {
+        // The live map and the static relief remain available.
+      }
+      observer.disconnect();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      void start();
     }, { rootMargin: "250px" });
     observer.observe(relief);
+    motion.addEventListener("change", start);
   }
 </script>
