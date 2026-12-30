@@ -1,0 +1,101 @@
+---
+import { Image } from "astro:assets";
+import { pageText, type getPrograms, type getPemaparan } from "../../data/content";
+
+interface Props {
+  programs: Awaited<ReturnType<typeof getPrograms>>;
+  details: Awaited<ReturnType<typeof getPemaparan>>;
+}
+const { programs, details } = Astro.props;
+const first = details[0];
+const count = String(details.length).padStart(2, "0");
+---
+
+<section id="proker" class="program-index-section" aria-labelledby="program-heading">
+  <div class="journey-section-inner">
+    <div class="journey-section-heading">
+      <div>
+        <p class="label text-accent" data-reveal>{pageText.proker.label}</p>
+        <h2 id="program-heading" class="display journey-display text-ink" data-reveal>{pageText.proker.title} <em class="text-accent">{pageText.proker.titleAccent}</em></h2>
+      </div>
+      <p class="journey-intro text-ink/70" data-reveal>{pageText.proker.desc}</p>
+    </div>
+    <ol class="program-index-list">
+      {programs.map((p) => {
+        const detail = details.find((item) => item.id === p.id);
+        return <li data-reveal>
+          {detail ? <a href={`#program-${p.id}`} class="program-index-link"><span class="program-number">{p.no}</span><div><h3>{p.name}</h3><p>{p.tagline}</p></div><span class="program-category">{p.tag}</span><span aria-hidden="true" class="program-arrow">↗</span></a> : <div class="program-index-link"><span class="program-number">{p.no}</span><div><h3>{p.name}</h3><p>{p.text}</p></div><span class="program-category">{p.tag}</span></div>}
+        </li>;
+      })}
+    </ol>
+  </div>
+</section>
+
+{first && <section id="pemaparan" class="program-journey" data-program-journey aria-label="Pemaparan program kerja ORION">
+  <div class="journey-section-inner">
+    <div class="journey-section-heading program-intro">
+      <div><p class="label journey-kicker">{pageText.pemaparan.label}</p><h2 class="display journey-display">{pageText.pemaparan.title} <em>{pageText.pemaparan.titleAccent}</em></h2></div>
+      <p class="journey-intro">{pageText.pemaparan.desc}</p>
+    </div>
+    <div class="program-layout" data-program-layout>
+      <aside class="program-stage" data-program-stage aria-label="Ilustrasi visual program yang sedang dibaca">
+        <div class="program-stage-meta"><span data-stage-counter>{first.no} / {count}</span><span data-stage-tag>{first.tag}</span></div>
+        <div class="program-world" data-program-world>
+          <div class="program-stage-fallback" data-stage-fallback><span class="display" data-stage-title>{first.name}</span></div>
+        </div>
+        <div class="program-stage-caption"><span>Ilustrasi objek program</span><span>Gulir untuk menjelajah ↘</span></div>
+      </aside>
+      <div class="program-story">
+        {details.map((p) => <article id={`program-${p.id}`} class="program-chapter" data-program-item data-model={p.id} data-title={p.name} data-tag={p.tag} data-number={p.no} aria-labelledby={`heading-${p.id}`}>
+          <p class="program-chapter-tag"><span>{p.no} / {count}</span><span>{p.tag}</span></p>
+          <h3 id={`heading-${p.id}`} class="display program-chapter-title">{p.name}<span>.</span></h3>
+          {p.subtitle && <p class="program-subtitle">{p.subtitle}</p>}
+          <p class="program-about">{p.about ?? p.tagline}</p>
+          {p.image && <Image src={p.image} alt={`Visual program ${p.name}`} widths={[480, 800, 1100]} sizes="(min-width: 900px) 40vw, 100vw" class="program-photo" />}
+          {(p.partner || p.audience || p.place) && <dl class="program-facts">
+            {p.partner && <div><dt>Mitra</dt><dd>{p.partner}</dd></div>}
+            {p.audience && <div><dt>Sasaran</dt><dd>{p.audience}</dd></div>}
+            {p.place && <div><dt>Lokasi</dt><dd>{p.place}</dd></div>}
+          </dl>}
+          {p.activities.length > 0 && <div class="program-activities"><h4>Rangkaian kegiatan</h4><ol>{p.activities.map((activity) => <li>{activity}</li>)}</ol></div>}
+          {p.impact && <div class="program-impact"><h4>Dampak yang diharapkan</h4><p>{p.impact}</p></div>}
+        </article>)}
+      </div>
+    </div>
+    <div class="program-end"><p class="display">{pageText.proker.ctaText}</p><a class="journey-primary" href="#dokumentasi">{pageText.proker.ctaButton} <span aria-hidden="true">↘</span></a></div>
+  </div>
+</section>}
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-program-journey]");
+  if (root && matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)").matches) {
+    const items = Array.from(root.querySelectorAll<HTMLElement>("[data-program-item]"));
+    const stage = root.querySelector<HTMLElement>("[data-program-stage]")!;
+    const layout = root.querySelector<HTMLElement>("[data-program-layout]")!;
+    let current = items[0];
+    let world: { show: (id: string) => void } | undefined;
+    const select = (item: HTMLElement) => {
+      current = item;
+      stage.querySelector("[data-stage-counter]")!.textContent = `${item.dataset.number} / ${String(items.length).padStart(2, "0")}`;
+      stage.querySelector("[data-stage-tag]")!.textContent = item.dataset.tag ?? "";
+      stage.querySelector("[data-stage-title]")!.textContent = item.dataset.title ?? "";
+      if (item.dataset.model) world?.show(item.dataset.model);
+    };
+    layout.dataset.enhanced = "";
+    const spy = new IntersectionObserver((entries) => {
+      const active = entries.find((entry) => entry.isIntersecting);
+      if (active) select(active.target as HTMLElement);
+    }, { rootMargin: "-46% 0px -46% 0px" });
+    items.forEach((item) => spy.observe(item));
+    const load = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      load.disconnect();
+      try {
+        const { mountProgramWorld } = await import("../../scripts/program-world");
+        world = mountProgramWorld(stage, root);
+        if (current.dataset.model) world?.show(current.dataset.model);
+      } catch { /* the chapter content and fallback remain readable */ }
+    }, { rootMargin: "250px" });
+    load.observe(root);
+  }
+</script>

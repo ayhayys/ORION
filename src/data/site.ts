@@ -15,8 +15,8 @@ export const nav = [
   { label: "Filosofi", href: "#filosofi" },
   { label: "Lokasi", href: "#lokasi" },
   { label: "Anggota", href: "#anggota" },
-  { label: "Pemaparan Proker", href: "#pemaparan" },
   { label: "Proker", href: "#proker" },
+  { label: "Pemaparan", href: "#pemaparan" },
   { label: "Dokumentasi", href: "#dokumentasi" },
   { label: "Komentar", href: "#komentar" },
 ];

@@ -456,54 +456,6 @@
   }
 }
 
-/* ---------- Pemaparan Program Kerja: stacking cards ---------- */
-.stack { display: grid; --stick-base: 5.5rem; }
-.stack-inner {
-  display: grid;
-  overflow: hidden;
-  border-radius: 1.75rem;
-  background: #0a1f40;
-  color: var(--color-ice);
-  box-shadow: 0 -18px 40px -24px rgb(8 24 54 / 0.55);
-}
-.stack-side {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 2rem;
-  background: rgb(255 255 255 / 0.03);
-}
-.stack-body { display: flex; flex-direction: column; padding: 0 2rem 2rem; }
-.stack-ghost {
-  position: absolute;
-  right: -0.08em;
-  bottom: -0.22em;
-  font-family: var(--font-display);
-  font-size: clamp(9rem, 18vw, 16rem);
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(164 200 224 / 0.18);
-  pointer-events: none;
-}
-@media (min-width: 1024px) {
-  .stack-inner { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-  .stack-side { padding: 2.75rem; }
-  .stack-body { padding: 2.75rem 2.75rem 2.75rem 2.5rem; }
-}
-/* sticky pile on every screen; scripts/stack.ts sets --stick per card
-   (--stick-base below the navbar, or higher for a card taller than the screen so its end stays visible) */
-.stack-card { position: sticky; top: var(--stick, var(--stick-base)); padding-bottom: 1.25rem; }
-.stack-card:last-child { padding-bottom: 0; }
-@media (min-width: 1024px) {
-  .stack { --stick-base: 6.5rem; }
-  .stack-card { padding-bottom: 3rem; }
-  .stack-inner { min-height: min(calc(100svh - 8.5rem), 40rem); }
-}
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .stack-side, .stack-body { padding: 2rem; }
-}
-
 /* ---------- Jurnal Lapangan: clothesline gallery ---------- */
 .gallery {
   position: relative;

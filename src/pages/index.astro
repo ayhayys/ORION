@@ -3,6 +3,7 @@ import { Image, getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import Hero from "../components/immersive/Hero.astro";
 import LocationRelief from "../components/immersive/LocationRelief.astro";
+import ProgramJourney from "../components/immersive/ProgramJourney.astro";
 import "../styles/immersive.css";
 import { acronym, nav, anatomy } from "../data/site";
 import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate } from "../data/content";
@@ -421,108 +422,7 @@ const DECOR: [number, number, number, number, string][] = [
     </div>
   </section>
 
-  <!-- ============ PEMAPARAN PROKER ============ -->
-  <!-- stacking cards: every card sticks and the next slides up over it; a card taller than the
-       screen sticks once its bottom is in view (scripts/stack.ts sets each card's sticky top) -->
-  <section id="pemaparan" data-stack class="px-6 py-24 sm:px-10 lg:px-16 lg:py-36">
-    <div class="mx-auto max-w-6xl">
-      <div class="flex flex-wrap items-end justify-between gap-8">
-        <div>
-          <p data-reveal class="label flex items-center gap-3 text-accent"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.pemaparan.label}</p>
-          <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)] text-ink">{T.pemaparan.title} <span class="italic text-accent">{T.pemaparan.titleAccent}</span></h2>
-        </div>
-        <p data-reveal class="max-w-sm leading-relaxed text-ink/65">{T.pemaparan.desc}</p>
-      </div>
-
-      <ol data-stack-list class="stack mt-16">
-        {pemaparan.map((p) => (
-          <li class="stack-card">
-            <article class="stack-inner" aria-labelledby={`pp-${p.id}`}>
-              <div class="stack-side">
-                {p.image && (
-                  <Image src={p.image} alt="" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 40vw, 100vw"
-                    class="absolute inset-0 size-full object-cover opacity-45" />
-                )}
-                <span class="stack-ghost" aria-hidden="true">{p.no}</span>
-                <div class="relative">
-                  <p class="label flex items-center gap-3 text-mist/80"><span>{p.no} / {String(pemaparan.length).padStart(2, "0")}</span><span class="rounded-full border border-mist/30 px-3 py-1 text-[0.62rem]">{p.tag}</span></p>
-                </div>
-                <div class="relative mt-auto pt-10">
-                  <h3 id={`pp-${p.id}`} class="display text-[clamp(2.2rem,3.6vw,3.3rem)] leading-[1.02] text-ice">{p.name}</h3>
-                  {p.subtitle && <p class="mt-2 text-lg italic text-sky">{p.subtitle}</p>}
-                  <p class="mt-4 max-w-sm text-sm text-mist/80">{p.tagline}</p>
-                </div>
-              </div>
-              <div class="stack-body">
-                <p class="text-[1.02rem] leading-relaxed text-ice/90">{p.about ?? p.tagline}</p>
-                {(p.partner || p.audience || p.place) && (
-                  <dl class="mt-7 grid gap-x-6 gap-y-4 border-y border-white/10 py-5 sm:grid-cols-3">
-                    {p.partner && <div><dt class="label text-[0.62rem] text-mist/60">Mitra</dt><dd class="mt-1 text-sm text-ice">{p.partner}</dd></div>}
-                    {p.audience && <div><dt class="label text-[0.62rem] text-mist/60">Sasaran</dt><dd class="mt-1 text-sm text-ice">{p.audience}</dd></div>}
-                    {p.place && <div><dt class="label text-[0.62rem] text-mist/60">Lokasi</dt><dd class="mt-1 text-sm text-ice">{p.place}</dd></div>}
-                  </dl>
-                )}
-                {p.activities.length > 0 && (
-                  <>
-                    <p class="label mt-7 text-[0.62rem] text-mist/60">Rangkaian kegiatan</p>
-                    <ol class="mt-3 space-y-2.5">
-                      {p.activities.map((a, j) => (
-                        <li class="flex gap-3 text-sm leading-relaxed text-mist/90">
-                          <span class="mt-0.5 font-mono text-xs text-sky">{String(j + 1).padStart(2, "0")}</span><span>{a}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </>
-                )}
-                {p.impact && (
-                  <p class="mt-auto rounded-2xl bg-white/[0.06] p-4 text-sm leading-relaxed text-ice/90 lg:mt-7">
-                    <span class="label mr-2 text-[0.62rem] text-sky">Dampak</span>{p.impact}
-                  </p>
-                )}
-              </div>
-            </article>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
-
-  <!-- ============ PROKER ============ -->
-  <section id="proker" class="bg-night px-6 dark:bg-[#0b1d40] py-24 text-ice sm:px-10 lg:px-16 lg:py-36">
-    <div class="mx-auto max-w-6xl">
-      <div class="flex flex-wrap items-end justify-between gap-8">
-        <div>
-          <p data-reveal class="label flex items-center gap-3 text-sky"><span class="belt" aria-hidden="true"><i></i><i></i><i></i></span>{T.proker.label}</p>
-          <h2 data-reveal class="display mt-6 text-[clamp(2.3rem,4.4vw,3.8rem)]">{T.proker.title} <span class="italic text-sky">{T.proker.titleAccent}</span></h2>
-        </div>
-        <p data-reveal class="max-w-sm leading-relaxed text-mist/85">{T.proker.desc}</p>
-      </div>
-
-      <ul class="mt-16 grid gap-px overflow-hidden rounded-3xl bg-ice/10 sm:grid-cols-2 lg:grid-cols-3">
-        {programs.map((p, i) => (
-          <li data-reveal data-delay={(i % 3) * 0.07} class="group relative flex min-h-[19rem] flex-col bg-night p-8 dark:bg-[#0b1d40] transition-colors duration-500 hover:bg-[#0d2247]">
-            <div class="flex items-center justify-between">
-              <span class="label text-mist/60">{p.no}</span>
-              <span class="label rounded-full border border-mist/25 px-3 py-1 text-[0.62rem] text-mist/85">{p.tag}</span>
-            </div>
-            <h3 class="display mt-auto pt-10 text-[2rem] text-ice">{p.name}</h3>
-            <p class="mt-2 text-sm italic text-sky">{p.tagline}</p>
-            <p class="mt-4 text-[0.92rem] leading-relaxed text-mist/80">{p.text}</p>
-            <span class="absolute inset-x-8 bottom-0 h-px origin-left scale-x-0 bg-sky transition-transform duration-700 ease-out group-hover:scale-x-100" aria-hidden="true"></span>
-          </li>
-        ))}
-        <li data-reveal class="relative flex min-h-[19rem] flex-col justify-between bg-flame p-8 sm:col-span-2 lg:col-span-2">
-          <span class="belt text-mist" aria-hidden="true"><i></i><i></i><i></i></span>
-          <div>
-            <p class="display text-[2rem] text-white">{T.proker.ctaText}</p>
-            <a href="#dokumentasi" class="mt-6 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-deep transition hover:bg-ice">
-              {T.proker.ctaButton} <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
+  <ProgramJourney programs={programs} details={pemaparan} />
 
   <!-- ============ DOKUMENTASI ============ -->
   <!-- entries come from the admin panel (src/content/dokumentasi); placeholders until the first one is published -->
@@ -770,12 +670,10 @@ const DECOR: [number, number, number, number, string][] = [
 
 <script>
   import { initMotion } from "../scripts/motion";
-  import { initStack } from "../scripts/stack";
   import { initGallery } from "../scripts/gallery";
   import { initComments } from "../scripts/comments";
 
   initMotion();
-  initStack(document.querySelector<HTMLElement>("[data-stack]")!);
   const galleryEl = document.querySelector<HTMLElement>("[data-gallery]");
   if (galleryEl) initGallery(galleryEl);
   initComments(document.querySelector<HTMLElement>("[data-comments]")!);
