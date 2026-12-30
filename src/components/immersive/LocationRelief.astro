@@ -1,0 +1,30 @@
+---
+import { site } from "../../data/content";
+---
+
+<figure class="location-relief" data-location-relief>
+  <div class="location-relief-heading">
+    <p class="label">Bentang pengabdian</p>
+    <p class="display">{site.village}.</p>
+    <span>{site.city} · {site.days} hari</span>
+  </div>
+  <div class="location-relief-world" data-relief-world>
+    <div class="relief-fallback" data-relief-fallback aria-hidden="true"><span></span><span></span><span></span></div>
+  </div>
+  <figcaption class="location-relief-caption"><span>Ilustrasi lanskap lereng, bukan peta geografis.</span><span>{site.geo.dms}</span></figcaption>
+</figure>
+
+<script>
+  const relief = document.querySelector<HTMLElement>("[data-location-relief]");
+  if (relief && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      try {
+        const { mountRelief } = await import("../../scripts/location-relief");
+        mountRelief(relief);
+      } catch { /* the real map and static illustration remain available */ }
+    }, { rootMargin: "250px" });
+    observer.observe(relief);
+  }
+</script>

@@ -2,6 +2,7 @@
 import { Image, getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import Hero from "../components/immersive/Hero.astro";
+import LocationRelief from "../components/immersive/LocationRelief.astro";
 import "../styles/immersive.css";
 import { acronym, nav, anatomy } from "../data/site";
 import { site, pageText, siteImage, getPrograms, getPemaparan, getDivisions, getDocs, formatDate } from "../data/content";
@@ -222,6 +223,8 @@ const DECOR: [number, number, number, number, string][] = [
             class="size-16 shrink-0 rounded-full object-cover object-[50%_8%] ring-1 ring-ink/10 sm:size-[72px]" />
         </div>
       </div>
+
+      <LocationRelief />
 
       <!-- map -->
       <div class="mt-24 lg:mt-32">
